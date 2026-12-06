@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from .registry import TOOLS, dispatch, listing, schema, tool  # noqa: F401
 from . import session  # noqa: F401,E402
+from . import brief  # noqa: F401,E402
 from . import edit  # noqa: F401,E402
 from . import merit  # noqa: F401,E402
 from . import merit_check  # noqa: F401,E402

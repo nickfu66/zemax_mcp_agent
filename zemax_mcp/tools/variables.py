@@ -8,9 +8,10 @@ from __future__ import annotations
 
 from ..domain import state as state_domain
 from ..domain.variables import expand_ranges, normalize_fields
-from ..envelope import ToolError, as_bool, as_dict, as_str, ok
+from ..envelope import ToolError, as_dict, as_str, ok
 from ._backend import backend_for
 from ._gate import require_authority
+from .brief import active_brief
 from .registry import schema, tool
 
 # probe 档回滚用的内存快照（单进程单引擎，与后端同生命周期）。
@@ -21,14 +22,16 @@ _SNAPSHOTS: dict[str, dict[int, dict]] = {}
     "set_variables",
     "批量设置连续量变量：面（支持 [26, '26..32', 33] 混写）× 字段"
     "（radius/thickness/conic/parm1..parm8）× kind（variable/fixed），一次调用。"
-    "G3 门：必须给 authority={surfaces, fields}，越出授权的面或字段直接拒绝。"
+    "G3 门：必须给 authority={surfaces, fields}（或存在活动 brief 时自动取其授权），"
+    "越出授权的面或字段直接拒绝。"
     "parm1..8 只对非球面面型有效；平面给 conic 变量仍会被 G4 拒绝。",
     schema({
         "surfaces": {"type": "array", "items": {}},
         "fields": {"type": "array", "items": {"type": "string"}},
         "kind": {"type": "string", "enum": ["variable", "fixed"], "default": "variable"},
         "authority": {"type": "object"},
-    }, required=["surfaces", "authority"]),
+        "task": {"type": "string"},
+    }, required=["surfaces"]),
     tags=("move:continuous", "write"),
 )
 def set_variables(params: dict) -> dict:
@@ -38,6 +41,13 @@ def set_variables(params: dict) -> dict:
     except ValueError as exc:
         raise ToolError("tool_param", str(exc)) from exc
     authority = as_dict(params, "authority") if params.get("authority") is not None else None
+    if authority is None:
+        # 没显式给就取活动 brief 的授权（P2 起 brief 是唯一真相）。
+        brief = active_brief(params.get("task"))
+        if brief is not None:
+            continuous = (brief.get("authority") or {}).get("continuous") or []
+            authority = {"surfaces": continuous,
+                         "fields": ["radius", "thickness", "conic"]}
     require_authority(authority, surfaces, fields)
     kind = as_str(params, "kind", default="variable")
 

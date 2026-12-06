@@ -183,11 +183,26 @@ class FakeBackend:
 
 
 @pytest.fixture(autouse=True)
-def fake_backend_only(monkeypatch):
+def fake_backend_only(monkeypatch, tmp_path):
     """只留假后端，避免测试去连真实 OpticStudio。"""
     monkeypatch.setattr(REGISTRY, "_factories", {"fake": FakeBackend})
     monkeypatch.setattr(REGISTRY, "_instances", {})
     monkeypatch.setattr(REGISTRY, "_default", "fake")
+
+    # brief 工具会写 cases/<task>/brief.json；重定向到临时目录，避免污染仓库。
+    from zemax_mcp.tools import brief as brief_tool
+    monkeypatch.setattr(brief_tool, "_brief_path", lambda task: tmp_path / task / "brief.json")
+    # optimize/hammer 受 G1 门约束：预置一份已过可行性的 brief。
+    feasible = {
+        "version": 1, "task": "fake",
+        "targets": [{"id": "mtf", "kind": "image_quality", "metric": "MTF",
+                     "frequency_lp_mm": 35, "field": "worst", "direction": "both",
+                     "op": ">=", "value": 0.3}],
+        "authority": {"continuous": [1, 2, 3], "structure": []},
+        "feasibility": {"checked": True, "feasible": True, "notes": ""},
+        "history": [{"version": 1, "at": "2026-12-06T00:00:00", "reason": "test"}],
+    }
+    monkeypatch.setattr(brief_tool, "_ACTIVE", {"fake": feasible})
 
 
 ARGS: dict[str, dict] = {
@@ -226,6 +241,15 @@ ARGS: dict[str, dict] = {
     "diagnose": {"freq_target": 35, "freq_stretch": 40},
     "clear_merit": {},
     "check_merit": {},
+    "draft_brief": {"task": "contract",
+                    "targets": [{"id": "mtf", "kind": "image_quality", "metric": "MTF",
+                                 "frequency_lp_mm": 35, "field": "worst",
+                                 "direction": "both", "op": ">=", "value": 0.3}],
+                    "authority": {"continuous": [1, 2, 3]}},
+    "check_brief": {"task": "fake"},
+    "brief_status": {"task": "fake"},
+    "revise_brief": {"task": "fake", "reason": "收紧容差"},
+    "feasibility": {"task": "fake"},
     "add_operand": {"operand": "MTFT", "target": 0.35, "weight": 4.0,
                     "cells": {"Param1": 1, "Param2": 0, "Param3": 1, "Param4": 35.0}},
     "remove_operand": {"index": 1},

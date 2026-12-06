@@ -3,12 +3,16 @@
 删掉了 `distortion` / `encircled_energy` / `relative_illumination` / `analyze_raw`：
 今天一次没用过；前三个在真实验收里都排在 MTF 之后，第四个是兜底转储，
 用 describe_lens + 具体分析就够了。
+
+mtf / first_order 会顺带对照当前 brief（若有），把"这次读数离目标还差多少"直接给出。
 """
 from __future__ import annotations
 
+from ..domain import acceptance
 from ..domain.limits import diffraction_cutoff, diffraction_mtf, headroom
 from ..envelope import as_float, ok
 from ._backend import backend_for
+from .brief import active_brief
 from .registry import schema, tool
 
 
@@ -24,12 +28,18 @@ def spot(params: dict) -> dict:
 
 @tool(
     "mtf",
-    "FFT MTF 在指定频率的读数（逐视场切/弧向）。这是验收口径。优化时若用 MTFT/MTFS 操作数，Param2=0 才是多色，与这里一致。",
-    schema({"frequency": {"type": "number", "minimum": 0.1, "default": 50}}),
+    "FFT MTF 在指定频率的读数（逐视场切/弧向）。这是验收口径。优化时若用 MTFT/MTFS 操作数，Param2=0 才是多色，与这里一致。"
+    "有 brief 时附带 against_brief：每个 MTF 目标的实测 vs 目标 vs 是否达标。",
+    schema({"frequency": {"type": "number", "minimum": 0.1, "default": 50},
+            "task": {"type": "string"}}),
     tags=("measure", "readonly"),
 )
 def mtf(params: dict) -> dict:
-    return ok("mtf", backend_for(params).mtf(as_float(params, "frequency", default=50.0)))
+    result = backend_for(params).mtf(as_float(params, "frequency", default=50.0))
+    brief = active_brief(params.get("task"))
+    if brief is not None:
+        result["against_brief"] = acceptance.compare_mtf(brief, result)
+    return ok("mtf", result)
 
 
 @tool(

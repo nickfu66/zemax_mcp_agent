@@ -45,6 +45,15 @@ def test_diagnose_reports_facts_only():
 
 def test_variables_optimize():
     assert dispatch("load_design", {"path": "examples/forms/cooke-triplet.zmx"})["ok"]
+    # G1：optimize 前必须有已过可行性的 brief。
+    assert dispatch("draft_brief", {
+        "task": "cooke_live_test",
+        "targets": [{"id": "mtf", "kind": "image_quality", "metric": "MTF",
+                     "frequency_lp_mm": 30, "field": "worst", "direction": "both",
+                     "op": ">=", "value": 0.05}],
+        "authority": {"continuous": [1, 2, 3, 4, 5, 6]}})["ok"]
+    feas = dispatch("feasibility", {"task": "cooke_live_test"})
+    assert feas["ok"] and feas["result"]["feasible"], feas
     for index in (1, 2, 3, 4, 5, 6):
         assert dispatch("set_solve", {"index": index, "field": "radius",
                                       "kind": "variable"})["ok"]
@@ -52,7 +61,8 @@ def test_variables_optimize():
     assert dispatch("clear_merit", {})["ok"]
     assert dispatch("add_operand", {"operand": "EFFL", "target": 50.0,
                                     "weight": 20.0})["ok"]
-    opt = dispatch("optimize", {"cycles": "Fixed_1_Cycle", "timeout_s": 120})
+    opt = dispatch("optimize", {"cycles": "Fixed_1_Cycle", "timeout_s": 120,
+                                "task": "cooke_live_test"})
     assert opt["ok"], opt
 
 

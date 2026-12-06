@@ -36,3 +36,20 @@ def require_merit_ready(report: dict, *, gate: str = "G2") -> None:
     _raise(gate, {"message": "评价函数体检未通过，拒绝优化",
                   "critical": critical,
                   "fix": "按每条的 fix 修复后重新 check_merit。"})
+
+
+def require_feasible(brief: dict | None, *, gate: str = "G1") -> None:
+    """G1：brief 必须存在且已过 feasibility，否则拒绝 optimize。
+
+    brief 是验收依据；没有它就无法判断"优化有没有意义"。
+    """
+    from ..domain import brief as brief_domain
+
+    if brief is None:
+        _raise(gate, {"message": "没有 brief：先 draft_brief 并跑 feasibility",
+                      "fix": "draft_brief → feasibility → 再 optimize。"})
+    if not brief_domain.is_feasible(brief):
+        feasibility = brief.get("feasibility") or {}
+        _raise(gate, {"message": "brief 未通过可行性判定，拒绝优化",
+                      "feasibility": feasibility,
+                      "fix": "跑 feasibility；不可达时按 notes 放宽目标或改结构。"})

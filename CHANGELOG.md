@@ -1,5 +1,28 @@
 # 变更记录
 
+## 3.3.0 — 2026-12-06（P2：任务书 + 可行性 + 验收对照）
+
+### 新增
+
+| 工具 | 作用 |
+|---|---|
+| `draft_brief` | 从显式参数起草 brief（v1），写 `cases/<task>/brief.json` |
+| `check_brief` | 校验口径完整性（目标/频率/容差/授权面） |
+| `brief_status` | 版本、目标、授权与可行性结论 |
+| `revise_brief` | 修订口径并升版本、记录理由（防口径漂移） |
+| `feasibility` | 目标频率的 MTF 衍射上限 + 一阶量面区间 + 结构上限，结论写回 brief |
+
+- `domain/brief.py`（口径唯一真相）、`domain/feasibility.py`（衍射上限 + 结构可达）、`domain/acceptance.py`（按独立测量判定，不用 merit）。
+- 错误家族 `gate` 增加 G1：`optimize`/`hammer` 必须存在且已过可行性的 brief。
+
+### 改动
+
+- `mtf` / `first_order` 有 brief 时附带 `against_brief`（实测 vs 目标 vs 达标）。
+- `set_variables` 未显式给 authority 时自动取活动 brief 的授权面。
+- `optimize` / `hammer` 增加可选 `task` 参数。
+
+工具 33 → 38 个。
+
 ## 3.2.0 — 2026-12-06（P1：评价函数体检 + 批量变量 + 知识层）
 
 ### 新增

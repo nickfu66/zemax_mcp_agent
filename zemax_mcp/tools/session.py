@@ -70,12 +70,19 @@ def describe_lens(params: dict) -> dict:
 
 @tool(
     "first_order",
-    "一阶量：EFL / F# / 后焦 / 入瞳。F# >= 10000 表示追迹完全没跑起来（通常是玻璃目录缺失），不是系统太慢。",
-    schema({}),
+    "一阶量：EFL / F# / 后焦 / 入瞳。F# >= 10000 表示追迹完全没跑起来（通常是玻璃目录缺失），不是系统太慢。"
+    "有 brief 时附带 against_brief：一阶量目标的实测 vs 目标 vs 是否达标。",
+    schema({"task": {"type": "string"}}),
     tags=("session", "readonly"),
 )
 def first_order(params: dict) -> dict:
-    return ok("first_order", backend_for(params).first_order())
+    from ..domain import acceptance
+    from .brief import active_brief
+    result = backend_for(params).first_order()
+    brief = active_brief(params.get("task"))
+    if brief is not None:
+        result["against_brief"] = acceptance.compare_first_order(brief, result)
+    return ok("first_order", result)
 
 
 @tool(
