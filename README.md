@@ -26,7 +26,7 @@
 | 项 | 证据 |
 |---|---|
 | ZOS-API 可用 | 本机 OpticStudio 18.9.0.0（2024 R1），真实读写/优化/分析 |
-| 工具契约 | `python -m zemax_mcp --selftest` 通过（48 个工具）|
+| 工具契约 | `python -m zemax_mcp --selftest` 通过（51 个工具）|
 | 离线测试 | `python -m pytest tests -q` 全部通过（真机测试默认跳过）|
 | 真机端到端 | 42 面折转系统：加载、读写、DLS 优化、MTF/点列/波前全通 |
 | 结构约束 | `skills/recipes/diff_prescription.py` 机械证明"只改了授权的面" |
@@ -61,7 +61,7 @@ python -m zemax_mcp.cli list           # 列出全部工具
 | `tests/` | 离线单测 + 真机测试（`-m live`）|
 | `tools/` | 发布前卫生检查 |
 
-## 工具一览（共 48 个）
+## 工具一览（共 51 个）
 
 | 分组 | 工具 |
 |---|---|
@@ -70,6 +70,7 @@ python -m zemax_mcp.cli list           # 列出全部工具
 | 编辑 | `set_surface` `set_solve` `set_aperture` `set_fields` `set_wavelengths` `set_stop` |
 | 变量/快照 | `set_variables`（G3 授权门）`capture_state` `restore_state` |
 | 评价函数 | `clear_merit` `add_operand` `remove_operand` `list_operands` `operand_schema` `check_merit`（G2 门）|
+| merit 配方 | `list_merit_recipes` `apply_merit_recipe` `save_merit_recipe` |
 | 测量 | `spot` `mtf` `mtf_curve` `wavefront` `diffraction_limit` |
 | 优化 | `optimize` `hammer` `quick_focus` |
 | 验收/账本 | `evaluate_round`（G5–G9）`ledger` `rollback` `resume` |

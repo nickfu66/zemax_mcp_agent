@@ -7,6 +7,7 @@ from . import brief  # noqa: F401,E402
 from . import edit  # noqa: F401,E402
 from . import merit  # noqa: F401,E402
 from . import merit_check  # noqa: F401,E402
+from . import recipes  # noqa: F401,E402
 from . import variables  # noqa: F401,E402
 from . import measure  # noqa: F401,E402
 from . import optimize  # noqa: F401,E402

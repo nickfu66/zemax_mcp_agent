@@ -212,6 +212,9 @@ def fake_backend_only(monkeypatch, tmp_path):
     ledger_file = tmp_path / "fake" / "ledger.jsonl"
     candidates = tmp_path / "fake" / "candidates"
     monkeypatch.setattr(ledger_tool, "_paths", lambda task: (ledger_file, candidates))
+    # 配方工具写 cases/<task>/recipes/；重定向。
+    from zemax_mcp.tools import recipes as recipes_tool
+    monkeypatch.setattr(recipes_tool, "_recipe_path", lambda task: tmp_path / task / "recipes")
     # 预置一个已接受的节点 + 它的 .zmx 快照，供 rollback / resume 使用。
     import json as _json
     candidates.mkdir(parents=True, exist_ok=True)
@@ -311,6 +314,11 @@ ARGS: dict[str, dict] = {
                        "index_of_refraction": 1.589, "task": "fake"},
     "remove_element": {"index": 2, "task": "fake"},
     "diff_prescription": {"before": "@before", "after": "@after", "allowed": [1, 2]},
+    "list_merit_recipes": {},
+    "apply_merit_recipe": {"recipe": "efl_locked_maximin", "fields": [1, 2],
+                           "efl_target": 50.0, "freqs": [35.0],
+                           "thickness_bounds": {"2": [-30.0, -0.5]}},
+    "save_merit_recipe": {"task": "fake", "name": "current"},
     "add_operand": {"operand": "MTFT", "target": 0.35, "weight": 4.0,
                     "cells": {"Param1": 1, "Param2": 0, "Param3": 1, "Param4": 35.0}},
     "remove_operand": {"index": 1},

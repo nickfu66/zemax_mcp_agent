@@ -88,5 +88,35 @@
       {"when": "Px == 0 且 Py == 0", "symptom": "只采主光线，等于没约束", "remedy": "改用 RWCE 覆盖全光瞳"}
     ],
     "pitfalls": ["同 OPDX：不要用主光线单点约束整个光瞳。"]
+  },
+  "COLT": {
+    "summary": "圆锥系数下限（有符号，约束优化器别把 K 推到天文数字）。",
+    "params": {"Param1": "面号", "Param2": "目标下限"},
+    "recommended": {"weight": 200, "target_note": "通常配 COGT 成对使用，界 ±k_lim"},
+    "failure_conditions": [],
+    "pitfalls": ["与 COGT 成对：只设一侧等于没约束。"]
+  },
+  "COGT": {
+    "summary": "圆锥系数上限（有符号）。",
+    "params": {"Param1": "面号", "Param2": "目标上限"},
+    "recommended": {"weight": 200, "target_note": "通常配 COLT 成对使用，界 ±k_lim"},
+    "failure_conditions": [],
+    "pitfalls": ["与 COLT 成对：只设一侧等于没约束。"]
+  },
+  "EFLX": {
+    "summary": "指定面区间的 X 向有效焦距。",
+    "params": {"Param1": "起始面", "Param2": "终止面"},
+    "recommended": {"weight": 1000},
+    "failure_conditions": [
+      {"when": "子区间跨 PARAXIAL 理想面或 CoordinateBreak", "symptom": "value 返回 nan", "remedy": "用 isolate_group 截断法"}
+    ],
+    "pitfalls": ["与 EFLY 对称；像散系统里 X/Y 焦距不同。"]
+  },
+  "ETGT": {
+    "summary": "最小边缘厚度（比 MNCT 更贴近可加工性）。",
+    "params": {"Param1": "面号", "Param2": "边缘厚度下限"},
+    "recommended": {"weight": 100},
+    "failure_conditions": [],
+    "pitfalls": ["边缘厚度考虑半口径，是真实加工约束；中心厚度用 MNCT/MXCT。"]
   }
 }

@@ -1,5 +1,20 @@
 # 变更记录
 
+## 3.6.0 — 2026-12-06（P5：merit 配方对象化 + 知识扩展）
+
+### 新增
+
+| 工具 | 作用 |
+|---|---|
+| `list_merit_recipes` | 列出内置配方（rsce_geometry / rwce_wavefront / mtf_target / efl_locked_maximin）|
+| `apply_merit_recipe` | 应用配方并**强制** check_merit；参数化视场/频率/maximin 权重/厚度与圆锥边界 |
+| `save_merit_recipe` | 把当前评价函数存为案例配方 |
+
+- `domain/recipes.py`：吸收 `staged_optimize.py` 的三阶段 merit 构建与 maximin 加权（纯数据计划，可单测）。
+- `knowledge/operands.json` 扩到 14 条：新增 COLT/COGT/EFLX/ETGT。
+
+工具 48 → 51 个（达到 spec §6 的 51 个目标）。
+
 ## 3.5.0 — 2026-12-06（P4：结构执行器 + 处方 diff）
 
 ### 新增
