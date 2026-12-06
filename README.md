@@ -26,10 +26,10 @@
 | 项 | 证据 |
 |---|---|
 | ZOS-API 可用 | 本机 OpticStudio 18.9.0.0（2024 R1），真实读写/优化/分析 |
-| 工具契约 | `python -m zemax_mcp --selftest` 通过（51 个工具）|
+| 工具契约 | `python -m zemax_mcp --selftest` 通过（52 个工具）|
 | 离线测试 | `python -m pytest tests -q` 全部通过（真机测试默认跳过）|
 | 真机端到端 | 42 面折转系统：加载、读写、DLS 优化、MTF/点列/波前全通 |
-| 结构约束 | `skills/recipes/diff_prescription.py` 机械证明"只改了授权的面" |
+| 结构约束 | `diff_prescription` 机械证明"只改了授权的面" |
 
 ## 快速开始
 
@@ -53,7 +53,7 @@ python -m zemax_mcp.cli list           # 列出全部工具
 | `开工指令.md` | 给接手 AI 的执行顺序与硬性禁令 |
 | `CONTRIBUTING.md` | 每个文件放什么、不放什么 |
 | `docs/` | 设计方法论、操作数手册、API 实测笔记、验收、排障 |
-| `skills/` | 坑速查 + 可直接运行的 `recipes/` |
+| `skills/` | 坑速查（原 recipes 脚本已迁入工具层，见 `skills/recipes/README.md`）|
 | `cases/` | 具体设计任务（默认不入库，含私有处方）|
 | `examples/forms/` | 一个公开教学起点镜头（供真机冒烟）|
 | `zemax_mcp/` | MCP server / CLI / 后端 / 领域逻辑 |
@@ -61,7 +61,7 @@ python -m zemax_mcp.cli list           # 列出全部工具
 | `tests/` | 离线单测 + 真机测试（`-m live`）|
 | `tools/` | 发布前卫生检查 |
 
-## 工具一览（共 51 个）
+## 工具一览（共 52 个）
 
 | 分组 | 工具 |
 |---|---|
@@ -75,6 +75,7 @@ python -m zemax_mcp.cli list           # 列出全部工具
 | 优化 | `optimize` `hammer` `quick_focus` |
 | 验收/账本 | `evaluate_round`（G5–G9）`ledger` `rollback` `resume` |
 | 结构动作 | `glass_query` `list_catalogs` `replace_glass` `insert_element` `remove_element` |
+| 起点扫描 | `scan_start`（一维/二维 probe 扫描）|
 | 结构验证 | `diff_prescription` |
 | 诊断 | `diagnose` |
 

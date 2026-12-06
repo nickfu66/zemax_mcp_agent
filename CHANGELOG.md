@@ -1,5 +1,22 @@
 # 变更记录
 
+## 3.7.0 — 2026-12-06（P6：recipes 归并 + 硬规则落地）
+
+### 新增
+
+- `scan_start`：一维/二维 probe 扫描找可行起点（吸收 `focus_scan.py`；probe 永不写 best，扫完恢复原值）。
+- `tests/test_no_raw_zosapi.py`：领域层/工具层不得 import ZOSAPI；`skills/recipes/` 不得用 `be.system`。
+
+### 删掉的
+
+- `skills/recipes/` 5 个绕过工具层的脚本：`staged_optimize.py` `set_variables.py` `focus_scan.py` `diff_prescription.py` `connect_and_load.py`——能力已全部进工具层。
+- `skills/recipes/build_lib_eyepiece.py`：案例专用，移入 `cases/ZMX01_.../work/`（私有，不入库）。
+- `tests/test_diff_recipe.py`：被测脚本已删，覆盖在 `tests/test_diff.py`。
+
+`skills/recipes/` 现只剩 `README.md`（指向工具层）。
+
+工具 51 → 52 个。
+
 ## 3.6.0 — 2026-12-06（P5：merit 配方对象化 + 知识扩展）
 
 ### 新增

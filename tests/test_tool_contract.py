@@ -314,6 +314,8 @@ ARGS: dict[str, dict] = {
                        "index_of_refraction": 1.589, "task": "fake"},
     "remove_element": {"index": 2, "task": "fake"},
     "diff_prescription": {"before": "@before", "after": "@after", "allowed": [1, 2]},
+    "scan_start": {"frequency": 50, "axis1": {"surface": 2, "field": "thickness",
+                                              "start": 4.0, "stop": 6.0, "step": 1.0}},
     "list_merit_recipes": {},
     "apply_merit_recipe": {"recipe": "efl_locked_maximin", "fields": [1, 2],
                            "efl_target": 50.0, "freqs": [35.0],

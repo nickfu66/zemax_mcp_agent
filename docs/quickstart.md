@@ -32,7 +32,7 @@ python verify.py --live
 
 ```
 python -m zemax_mcp                 # stdio MCP server
-python -m zemax_mcp.cli list        # 列出工具（51 个）
+python -m zemax_mcp.cli list        # 列出工具（52 个）
 python -m zemax_mcp.cli describe diagnose
 python -m zemax_mcp.cli call describe_lens --args '{}'
 ```
@@ -73,7 +73,7 @@ python -m zemax_mcp.cli call optimize --args '{"cycles":"Fixed_10_Cycles"}'
 python -m zemax_mcp.cli call diagnose --args '{"freq_target":35,"freq_stretch":40}'
 
 # ⑤ 结构 diff：证明只改了授权面
-python skills/recipes/diff_prescription.py 原文件.zmx best.zmx --allow 26-32
+python -m zemax_mcp.cli call diff_prescription --args '{"before":"原文件.zmx","after":"best.zmx","allowed":["26..32"]}'
 ```
 
 回滚用 `checkpoint` + `load_design`；不要靠"再优化一轮把它拉回来"。

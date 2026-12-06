@@ -536,7 +536,7 @@ zemax_mcp_agent/
 | P3 | ✅ 已完成（2026-12-06） | `domain/ledger.py` `domain/loop.py`；`ledger` `rollback` `resume` `evaluate_round`；`diagnose` 加动作类耗尽；`sanity_check` 加系数 sanity；G5–G9 | 结构改动需要回滚与验收门兜底 |
 | P4 | ✅ 部分完成（2026-12-06） | `domain/moves.py` `domain/diff.py`；`glass_query` `list_catalogs` `replace_glass` `insert_element` `remove_element` `diff_prescription`。**未做**：`set_surface_type`（本机 ChangeType 签名不匹配）、`isolate_group`/`splice_back`（截断法）、`scan_start` | 提案需要可执行的去处 |
 | P5 | ✅ 部分完成（2026-12-06） | `domain/recipes.py`（吸收 staged_optimize 的 maximin + 三阶段 merit）；3 个配方工具；`knowledge/operands.json` 扩到 14 条。**未做**：`docs/` 自动生成器 | 消灭"同一事实四个版本" |
-| P6 | campaign 拆解 + recipes 归并 + 硬规则落地 | 删 `domain/campaign.py` 的 plan/route/decide/build_merit/apply_variables/run；`skills/recipes/` 清空到只留 README；`CONTRIBUTING.md` 加"禁止 `be.system`"硬规则与 `knowledge/`、`cases/_模板/brief.yaml` 边界 | 最后做：前五层稳了才知道该保留什么 |
+| P6 | ✅ 已完成（2026-12-06） | `skills/recipes/` 清到只剩 README（5 个绕过脚本删除、`build_lib_eyepiece` 移入案例）；`scan_start` 吸收 `focus_scan`；`CONTRIBUTING.md` 与 `skills/recipes/README.md` 加 `be.system` 硬规则；`test_no_raw_zosapi.py` 强制 | 最后做：前五层稳了才知道该保留什么 |
 
 ---
 

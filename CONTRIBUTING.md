@@ -49,19 +49,18 @@
 
 ---
 
-## 3. `skills/` —— 给 agent 的速查与脚本
+## 3. `skills/` —— 给 agent 的速查
 
 | 文件 | 放什么 | 不放什么 |
 |---|---|---|
 | `gotchas.md` | **坑速查**：每条"现象/原因/对策"，一条一句 | 长推导；教程 |
-| `recipes/README.md` | 脚本索引 + 使用约定 | 脚本正文 |
-| `recipes/staged_optimize.py` | 分级优化引擎（支持非球面系数变量、自适应加权）| 通用逻辑（案例专用配置写在 CONFIGS）|
-| `recipes/diff_prescription.py` | 结构 diff：证明只改了授权面 | 优化逻辑 |
-| `recipes/focus_scan.py` | 一维对焦扫描 | 优化逻辑 |
-| `recipes/set_variables.py` | 授权面内设变量 | 优化逻辑 |
-| `recipes/connect_and_load.py` | 连接 + 加载 + 结构摘要 | 优化逻辑 |
+| `recipes/README.md` | 已迁入工具层的方法索引 | 脚本正文 |
 
-> 收录标准：**真机跑通过 + 不依赖案例私有文件 + 改两个参数就能用在别的镜头**。
+> 原 `recipes/*.py` 脚本已迁入工具层（`set_variables` `scan_start` `diff_prescription`
+> `apply_merit_recipe` 等），详见 `skills/recipes/README.md`。
+> **硬规则**：`skills/recipes/` 与 `cases/**/work/` 里不得出现 `be.system` /
+> `backend.system`——需要原始 ZOS-API 的操作，要么补进 `backends/zos.py` 并暴露成工具，
+> 要么删掉。`skills/recipes/` 由 `tests/test_no_raw_zosapi.py` 强制。
 
 ---
 

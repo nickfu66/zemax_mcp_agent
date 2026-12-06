@@ -18,7 +18,8 @@
 4. **结构检查**：除被授权的面之外，其他面/玻璃/孔径/视场/波长是否**一个字节都没变**。
 
 第 4 条可以用脚本机械验证：把原文件与结果文件按面号逐字段 diff，只允许白名单面变化。
-本项目 `skills/recipes/diff_prescription.py` 就是干这个的。
+工具层的 `diff_prescription` 就是干这个的（`domain/diff.py`），也是 `evaluate_round`
+的 G9 依据。
 
 ## 3. value_basis 约定
 

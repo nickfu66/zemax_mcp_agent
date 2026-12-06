@@ -24,7 +24,7 @@
 | 7 | **定变量** | `set_solve`（逐面逐字段）| 只在授权面内，平面不给 conic | 越界 → 结构 diff 会抓出来 |
 | 8 | **分级优化** | `clear_merit` / `add_operand` / `optimize` | 验收口径单调不降 | 变差 → `checkpoint` + `load_design` 回滚 |
 | 9 | **独立验收** | 重新 `load_design` 后 `diagnose` | 与优化期读数一致 | 不一致 → 见 §5.2 保存语义 |
-| 10 | **结构验证 + 归档** | `skills/recipes/diff_prescription.py` | 只改了授权面 | 改了别处 → 重做 |
+| 10 | **结构验证 + 归档** | `diff_prescription` | 只改了授权面 | 改了别处 → 重做 |
 
 > 第 5–8 步**没有引擎替你跑**。评价函数必须由 agent 逐项 `add_operand` 写出来：
 > 曾经有一层领域代码替 agent 拼评价函数，结果是 1199 个 `OPDX` 操作数把 merit 撑爆，
@@ -37,7 +37,7 @@
 ```
   入口层   server.py (MCP stdio) / cli.py (命令行) / Python API
               ↓  全部只调 dispatch(name, params)
-  工具层   tools/{brief,session,edit,merit,merit_check,recipes,variables,measure,optimize,ledger,structure,diff,diagnose}.py   51 个工具
+  工具层   tools/{brief,session,edit,merit,merit_check,recipes,variables,measure,optimize,ledger,structure,scan,diff,diagnose}.py   52 个工具
               ↓  参数校验 + 统一信封 + 回读校验 + 质量门（_gate.py）
   领域层   domain/{brief,feasibility,acceptance,limits,gates,diagnose,state,merit,variables,ledger,loop,moves,diff,recipes}.py + knowledge/
               ↓  纯逻辑，不 import ZOSAPI，可离线单测
@@ -132,7 +132,7 @@
 
 | 手段 | 文件 | 证明什么 |
 |---|---|---|
-| 结构 diff | `skills/recipes/diff_prescription.py` | 只改了授权面 |
+| 结构 diff | `diff_prescription` | 只改了授权面 |
 | 独立复测 | 重新 `load_design` 再 `diagnose` | 数字不是内存态幻觉 |
 | 单调性 | `mtf_curve` / `diagnose.curve_monotonic` | 曲线不是采样噪声 |
 | 内存回滚 | `domain/state.py` | probe 档每轮回滚不落盘（求解标志往返会漂）|
@@ -172,20 +172,20 @@
 这三个都属于"不报错但结果全错"，是最难查的一类。修完后 `load()` 会显式校验面数，
 加载不完整直接抛错，不再让空系统继续往下跑。
 
-### 5.3 仍是空的：工具层缺"真正跑通的方法"需要的能力
+### 5.3 已补齐：工具层曾缺"真正跑通的方法"需要的能力（P1/P5）
 
-`skills/recipes/staged_optimize.py` 是唯一真机把 MTF@35 从 0.0103 做到 0.3130 的方法，
-它需要四样工具层没有的能力：
+`skills/recipes/staged_optimize.py` 曾是真机把 MTF@35 从 0.0103 做到 0.3130 的唯一方法，
+它需要四样工具层没有的能力。现已全部补进工具层，脚本已删除：
 
 | 能力 | 现状 |
 |---|---|
-| 非球面 PARM1-8 作变量 | 只有 recipe 直接改 LDE 列 12..19；`set_solve` 只支持 radius/thickness/conic |
-| 面区间 × 字段批量设变量 | 只有逐面逐字段的 `set_solve`（这是刻意的授权面约束，但缺批量）|
-| 带非球面系数的状态快照 | `domain/state.py` 只覆盖 radius/thickness/conic |
-| 非球面/圆锥的数值体检阈值 | `sanity_check` 有圆锥阈值，非球面系数没有 |
+| 非球面 PARM1-8 作变量 | ✅ `set_solve`/`set_variables` 支持 `parm1..8`（LDE 列 12..19）|
+| 面区间 × 字段批量设变量 | ✅ `set_variables`（面区间 × 字段 × variable/fixed，带 G3 授权门）|
+| 带非球面系数的状态快照 | ✅ `capture_state`/`restore_state` 覆盖 R/T/K + PARM1-8 |
+| 非球面/圆锥的数值体检阈值 | ✅ `sanity_check` 同时查圆锥与非球面系数（PARM > 1e3）|
 
-所以 5 个 recipe 直接操作 `backend.system`，**MCP 客户端一个也调不了**。
-P1 补齐这些能力后 recipe 应被淘汰（见 spec §6.4、§6.7）。
+配方本身（三阶段 merit + maximin 加权）也已进 `domain/recipes.py` + `apply_merit_recipe`。
+详见 spec §6.4、§6.7。
 
 ### 5.4 已删除的块（原因）
 
