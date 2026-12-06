@@ -53,36 +53,48 @@ MCP 客户端配置（Claude Desktop / 其他）：
 
 ## 3. 第一次设计（30 分钟走完）
 
+> 注意顺序：**先写 brief（判据），再优化**。没有 brief，`optimize` 会被 G1 拒绝。
+
 ```
-# ① 先算物理上限：目标不可达就别优化
-python -m zemax_mcp.cli call diffraction_limit --args '{"f_number":24.96,"frequency":35}'
+# ① 写 brief + 可行性（G1 门：没 brief 不许优化）
+python -m zemax_mcp.cli call draft_brief --args '{
+  "task":"demo","targets":[
+    {"id":"mtf35","kind":"image_quality","metric":"MTF","frequency_lp_mm":35,
+     "field":"worst","direction":"both","op":">=","value":0.3}],
+  "authority":{"continuous":[1,2,3,4,5,6]}}'
+python -m zemax_mcp.cli call feasibility --args '{"task":"demo"}'
 
 # ② 读结构 + 一阶量
 python -m zemax_mcp.cli call load_design --args '{"path":"镜头.zmx"}'
 python -m zemax_mcp.cli call describe_lens
 python -m zemax_mcp.cli call first_order
 
-# ③ 体检：确认结果可信（四项哨兵）
+# ③ 体检：确认结果可信（哨兵）
 python -m zemax_mcp.cli call diagnose --args '{"freq_target":35,"freq_stretch":40}'
 
-# ④ 分级优化：评价函数逐项自己加（阶段顺序见 docs/design-methodology.md）
+# ④ 定变量（G3：只认 brief 的授权面）+ 搭 merit（G2：check_merit 无 critical 才能优化）
+python -m zemax_mcp.cli call set_variables --args '{"task":"demo","surfaces":["1..6"],"fields":["radius"]}'
 python -m zemax_mcp.cli call clear_merit
-python -m zemax_mcp.cli call add_operand --args '{"operand":"RSCE","target":0,"weight":1}'
-python -m zemax_mcp.cli call set_solve --args '{"index":33,"field":"radius","kind":"variable"}'
-python -m zemax_mcp.cli call optimize --args '{"cycles":"Fixed_10_Cycles"}'
-python -m zemax_mcp.cli call diagnose --args '{"freq_target":35,"freq_stretch":40}'
+python -m zemax_mcp.cli call add_operand --args '{"operand":"EFFL","target":50,"weight":300}'
+python -m zemax_mcp.cli call add_operand --args '{"operand":"MTFT","target":0.35,"weight":4,"cells":{"Param2":0,"Param4":35}}'
+python -m zemax_mcp.cli call check_merit
 
-# ⑤ 结构 diff：证明只改了授权面
-python -m zemax_mcp.cli call diff_prescription --args '{"before":"原文件.zmx","after":"best.zmx","allowed":["26..32"]}'
+# ⑤ 优化 + 独立验收（写账本）
+python -m zemax_mcp.cli call optimize --args '{"task":"demo","cycles":"Fixed_10_Cycles"}'
+python -m zemax_mcp.cli call evaluate_round --args '{"task":"demo","move_class":"continuous","tier":"accept"}'
+
+# ⑥ 结构 diff：证明只改了授权面
+python -m zemax_mcp.cli call diff_prescription --args '{"before":"原文件.zmx","after":"best.zmx","allowed":["1..6"]}'
 ```
 
-回滚用 `checkpoint` + `load_design`；不要靠"再优化一轮把它拉回来"。
+变差/被拒用 `rollback`（账本节点）回滚，不要靠"再优化一轮把它拉回来"。
+完整流程见 `开工指令.md`。
 
 ## 4. 目录约定
 
 | 路径 | 内容 |
 |---|---|
-| `ARCHITECTURE.md` | 完整工作流 10 步、手段清单、诚实清单 |
+| `ARCHITECTURE.md` | 完整工作流 11 步、手段清单、诚实清单 |
 | `docs/` | 设计方法论、操作数手册、API 笔记、验收、排障 |
 | `docs/pitfalls.md` | 坑速查（agent 必读）|
 | `cases/` | 具体设计任务（默认不入库）|

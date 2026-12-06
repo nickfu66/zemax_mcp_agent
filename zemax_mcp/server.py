@@ -18,6 +18,26 @@ from .tools import TOOLS, dispatch, listing
 SERVER_NAME = "zemax-mcp-agent"
 EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="zemax-mcp")
 
+# 回路契约：客户端连接时自动下发，不依赖 agent 记得去读 markdown。
+# 完整版见仓库根 开工指令.md。
+INSTRUCTIONS = (
+    "这是一个 Zemax OpticStudio 镜头设计工具包。按回路推进，不要先动镜头：\n"
+    "1) 写判据：draft_brief 定义 targets 与 authority.continuous，check_brief 校验；"
+    "optimize 没有已过可行性的 brief 会被 G1 拒绝。\n"
+    "2) 可行性：feasibility 算衍射上限与结构可达；不可达就别优化。\n"
+    "3) 读结构+体检：load_design / describe_lens / first_order / diagnose；"
+    "F#=10000（玻璃目录缺失）、某视场 rms=0（丢光）、merit>=1e8、厚度符号反，先修结构。\n"
+    "4) 定变量：set_variables（面区间×字段），只认 brief 的授权面（G3）。\n"
+    "5) 搭 merit：逐项 add_operand（或 apply_merit_recipe），然后 check_merit；"
+    "有 critical 时 optimize 会被 G2 拒绝。MTFT/MTFS 的 target 填期望值(如0.35)不是0，Param2=0 多色。\n"
+    "6) 优化：optimize / hammer（受 G1/G2 约束）。\n"
+    "7) 验收：evaluate_round 自己测量、按 brief 判定、写账本；probe 永不写 best（G5），"
+    "不看 merit（G6），丢光拒绝（G7），结构 diff 越界拒绝（G9）。变差用 rollback。\n"
+    "8) 结构改动（加/删片、换玻璃、改面型、截断子组）必须先在对话里提案，用户同意后 "
+    "revise_brief(structure=...) 批准再执行，工具本身不会预先放行。\n"
+    "不确定参数时用 describe_tool 读真实 schema；枚举名用 list_enum_members 查本机值。"
+)
+
 
 def call_serial(name: str, arguments: dict | None = None) -> dict:
     return EXECUTOR.submit(dispatch, name, arguments).result()
@@ -39,7 +59,7 @@ def _run_mcp_sdk() -> None:
     from mcp import types
     from mcp.server.stdio import stdio_server
 
-    server = Server(SERVER_NAME)
+    server = Server(SERVER_NAME, version=__version__, instructions=INSTRUCTIONS)
 
     @server.list_tools()
     async def list_tools():
@@ -98,6 +118,7 @@ def _handle_request(req: dict) -> bool:
             "protocolVersion": params.get("protocolVersion", "2025-06-18"),
             "capabilities": {"tools": {}},
             "serverInfo": {"name": SERVER_NAME, "version": __version__},
+            "instructions": INSTRUCTIONS,
         })
     elif method in ("notifications/initialized", "initialized"):
         pass

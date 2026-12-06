@@ -1,5 +1,23 @@
 # 变更记录
 
+## 3.12.0 — 2026-12-06（开工指令跟上工具现状）
+
+开工指令停在 P1 之前：没提 brief/可行性/G1、check_merit/G2、evaluate_round/账本、
+set_variables/G3、结构授权、配方工具。照旧版做，第一步调 `optimize` 就会被 G1 拒绝且看不懂。
+
+### 改的
+
+- `开工指令.md` 重写为 10 步：写 brief → 可行性 → 读结构/体检 → 定变量(G3) →
+  搭 merit+check_merit(G2) → 优化 → evaluate_round 验收写账本 → 结构提案 → 结构 diff →
+  反向更新/发布。禁令表标注每条由哪个门强制。
+- `ARCHITECTURE.md` 工作流表由 10 步扩到 11 步（加 brief、可行性、check_merit、
+  evaluate_round），§2 行数更新到实际值。
+- `docs/quickstart.md` 首次设计流程改为"先 draft_brief/feasibility 再优化"，
+  否则会被 G1 拒。
+- `zemax_mcp/server.py`：MCP `instructions` 现在随连接下发回路契约（SDK 与
+  JSON-RPC 两条路径都带），agent 不必记得去读 markdown。
+- 新增 `tests/test_server_instructions.py` 锁住 instructions 存在且讲了门与顺序。
+
 ## 3.11.0 — 2026-12-06（目录重命名：名字即作用）
 
 | 原名 | 新名 | 原因 |

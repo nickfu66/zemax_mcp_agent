@@ -8,7 +8,7 @@
 
 ---
 
-## 1. 完整工作流（10 步）
+## 1. 完整工作流（11 步）
 
 每一步都写明：**做什么 / 用什么 / 通过判据 / 不通过怎么办**。
 跳步会得到不可信的结果——这是实测代价换来的顺序。
@@ -16,17 +16,18 @@
 | # | 步骤 | 用什么 | 通过判据 | 不通过怎么办 |
 |---|---|---|---|---|
 | 1 | **确认环境** | `python verify.py`、`list_backends` | 引擎可达、工具契约通过 | 见 `docs/troubleshooting.md` A 段 |
-| 2 | **算物理上限** | `diffraction_limit` | 目标 ≤ 衍射上限 | **停止**，改孔径/波段/目标；硬优化无意义 |
-| 3 | **读结构** | `describe_lens`、`first_order` | F# 不是 10000、面数/视场/波长正常 | F#=10000 → 查玻璃目录（见 §5.1）|
-| 4 | **写判据** | 人工 + `docs/design-methodology.md` §2 | 每个指标有数值、有口径 | 判据含糊 → 先测基线再定 |
+| 2 | **写 brief（判据）** | `draft_brief` / `check_brief` | 每个指标有数值 + 口径，授权面已列 | 口径含糊 → 先测基线再定 |
+| 3 | **算可行性** | `feasibility` | `feasible=true`（目标 ≤ 衍射上限、结构可达）| **停止**，改孔径/波段/目标（G1 门）|
+| 4 | **读结构** | `describe_lens`、`first_order` | F# 不是 10000、面数/视场/波长正常 | F#=10000 → 查玻璃目录（见 §5.1）|
 | 5 | **测基线** | `spot`、`mtf`、`wavefront` | 每个视场 `rms_um > 0` | 有 0 → 修结构，不要优化 |
-| 6 | **体检** | `diagnose` | 结构门无 critical、曲线形状已知 | 有 critical → 按 `critical_findings` 修 |
-| 7 | **定变量** | `set_solve`（逐面逐字段）| 只在授权面内，平面不给 conic | 越界 → 结构 diff 会抓出来 |
-| 8 | **分级优化** | `clear_merit` / `add_operand` / `optimize` | 验收口径单调不降 | 变差 → `checkpoint` + `load_design` 回滚 |
-| 9 | **独立验收** | 重新 `load_design` 后 `diagnose` | 与优化期读数一致 | 不一致 → 见 §5.2 保存语义 |
-| 10 | **结构验证 + 归档** | `diff_prescription` | 只改了授权面 | 改了别处 → 重做 |
+| 6 | **体检** | `diagnose` | 结构门无 critical、系数不失控、曲线形状已知 | 有 critical → 按 `critical_findings` 修 |
+| 7 | **定变量** | `set_variables`（面区间×字段）| 只在 `authority.continuous` 内 | 越界 → G3 拒绝 |
+| 8 | **搭 merit + 体检** | `clear_merit`/`add_operand`/`check_merit`（或 `apply_merit_recipe`）| `check_merit` 无 critical | 有 critical → 按 `fix` 修（G2 门）|
+| 9 | **优化** | `optimize` / `hammer` | 前置 G1/G2 通过 | 被拒 → 回到第 3/8 步 |
+| 10 | **独立验收 + 账本** | `evaluate_round` | accepted（G5–G9），best 更新 | 被拒 → `rollback` 到账本节点 |
+| 11 | **结构验证 + 归档** | `diff_prescription` | 只改了授权面 | 改了别处 → 重做 |
 
-> 第 5–8 步**没有引擎替你跑**。评价函数必须由 agent 逐项 `add_operand` 写出来：
+> 第 7–9 步**没有引擎替你跑**。评价函数必须由 agent 逐项 `add_operand` 写出来：
 > 曾经有一层领域代码替 agent 拼评价函数，结果是 1199 个 `OPDX` 操作数把 merit 撑爆，
 > 而 agent 看不见自己被塞了什么。
 
@@ -48,13 +49,13 @@
 
 | 层 | 文件 | 行数 | 真实职责 |
 |---|---|---:|---|
-| 后端 | `backends/zos.py` | 1116 | 消化全部 ZOS-API 差异与坑 |
+| 后端 | `backends/zos.py` | 1358 | 消化全部 ZOS-API 差异与坑（含截断法/改面型/子组焦距）|
 | 后端 | `backends/base.py` | 91 | 协议 + 注册表 |
 | 领域 | `domain/limits.py` | 72 | 衍射上限（判"还能不能优化"）|
-| 领域 | `domain/gates.py` | 260 | 结构/数值体检（4 类哨兵 + 符号约定）|
-| 领域 | `domain/diagnose.py` | 272 | 事实型诊断：只报测量到的状态，不给建议 |
-| 领域 | `domain/state.py` | 69 | 内存快照 / 回滚 / 冻结求解标志 |
-| 工具 | `tools/*` | 603 | 给 agent / MCP 客户端的稳定契约 |
+| 领域 | `domain/gates.py` | 252 | 结构/数值体检（4 类哨兵 + 符号约定）|
+| 领域 | `domain/diagnose.py` | 280 | 事实型诊断：只报测量到的状态，不给建议 |
+| 领域 | `domain/state.py` | 71 | 内存快照 / 回滚（R/T/K + PARM1-8）|
+| 工具 | `tools/*` | 1705 | 55 个工具：给 agent / MCP 客户端的稳定契约 |
 | 入口 | `server.py` `cli.py` | 297 | MCP / CLI 适配 |
 
 **为什么诊断必须"只报事实"**：一旦诊断里混进"下一步该做什么"，调用方就会照着做，
