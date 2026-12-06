@@ -15,7 +15,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data"
-CANDIDATES_DIR = PROJECT_ROOT / "candidates"
+SNAPSHOTS_DIR = PROJECT_ROOT / "snapshots"
 CASES_DIR = PROJECT_ROOT / "cases"
 
 

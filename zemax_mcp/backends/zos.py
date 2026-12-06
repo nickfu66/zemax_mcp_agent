@@ -11,7 +11,7 @@ import threading
 from pathlib import Path
 from typing import Any, Iterable
 
-from ..config import CANDIDATES_DIR, find_install_dir
+from ..config import SNAPSHOTS_DIR, find_install_dir
 from ..envelope import ToolError
 from .base import Capabilities
 
@@ -279,7 +279,7 @@ class ZosBackend:
             return {"path": str(target), "bytes": target.stat().st_size}
 
     def checkpoint(self, label: str, directory: str | None = None) -> str:
-        directory = str(Path(directory or CANDIDATES_DIR).expanduser().resolve())
+        directory = str(Path(directory or SNAPSHOTS_DIR).expanduser().resolve())
         safe = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in label)[:60]
         safe = safe or "checkpoint"
         target = Path(directory) / f"{safe}.zmx"

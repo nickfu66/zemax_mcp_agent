@@ -1,6 +1,6 @@
 <!-- 自动生成，请勿手改。
      来源：zemax_mcp/knowledge/operands.json
-     重新生成：python tools/gen_operands_doc.py -->
+     重新生成：python scripts/gen_operands_doc.py -->
 
 # 操作数参考（自动生成）
 

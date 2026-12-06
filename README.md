@@ -53,13 +53,14 @@ python -m zemax_mcp.cli list           # 列出全部工具
 | `开工指令.md` | 给接手 AI 的执行顺序与硬性禁令 |
 | `CONTRIBUTING.md` | 每个文件放什么、不放什么 |
 | `docs/` | 设计方法论、操作数手册、API 实测笔记、验收、排障 |
-| `skills/` | 坑速查（原 recipes 脚本已迁入工具层，见 `skills/recipes/README.md`）|
+| `docs/pitfalls.md` | 坑速查（原 recipes 脚本已迁入工具层）|
 | `cases/` | 具体设计任务（默认不入库，含私有处方）|
 | `examples/forms/` | 一个公开教学起点镜头（供真机冒烟）|
 | `zemax_mcp/` | MCP server / CLI / 后端 / 领域逻辑 |
 | `vendor/` | 受控第三方零依赖代码（带来源与许可）|
 | `tests/` | 离线单测 + 真机测试（`-m live`）|
-| `tools/` | 发布前卫生检查 |
+| `scripts/` | 开发脚本：发布卫生检查、操作数文档生成 |
+| `snapshots/` | `checkpoint` 运行时快照（默认不入库）|
 
 ## 工具一览（共 55 个）
 
@@ -87,12 +88,12 @@ python -m zemax_mcp.cli list           # 列出全部工具
 2. **点列 RMS = 0 不是像质完美**，是没有光线到达像面。此时任何 merit 都不可信。
 3. **F/# = 10000 不是系统太慢**，是追迹完全没跑起来（多半是玻璃目录缺失）。
 
-完整清单：`skills/pitfalls.md`、`docs/troubleshooting.md`。
+完整清单：`docs/pitfalls.md`、`docs/troubleshooting.md`。
 
 ## 发布前卫生检查
 
 ```
-python tools/check_public.py
+python scripts/check_public.py
 ```
 
 检查：绝对个人路径、私有数据（.zmx/.ZDA/.agf）、密钥、超大文件、案例误入库。

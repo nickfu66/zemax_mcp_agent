@@ -37,4 +37,4 @@
 ## 4. 合规
 
 - 本项目 MIT。引用上述项目的思路不构成代码复制；如后续引入其代码，需在文件头标注来源与许可。
-- 发布前跑 `python tools/check_public.py`，确保没有个人路径/私有数据/密钥。
+- 发布前跑 `python scripts/check_public.py`，确保没有个人路径/私有数据/密钥。

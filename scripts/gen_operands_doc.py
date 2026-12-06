@@ -9,8 +9,8 @@
 
 用法
 ----
-    python tools/gen_operands_doc.py           # 重新生成 docs/operands_reference.md
-    python tools/gen_operands_doc.py --check   # 只校验是否同步（CI 用），不同步退出码 1
+    python scripts/gen_operands_doc.py           # 重新生成 docs/operands_reference.md
+    python scripts/gen_operands_doc.py --check   # 只校验是否同步（CI 用），不同步退出码 1
 
 纯标准库，不连引擎。
 """
@@ -27,7 +27,7 @@ OUTPUT = ROOT / "docs" / "operands_reference.md"
 HEADER = (
     "<!-- 自动生成，请勿手改。\n"
     "     来源：zemax_mcp/knowledge/operands.json\n"
-    "     重新生成：python tools/gen_operands_doc.py -->\n"
+    "     重新生成：python scripts/gen_operands_doc.py -->\n"
     "\n"
     "# 操作数参考（自动生成）\n"
     "\n"
@@ -93,7 +93,7 @@ def main(argv: list[str]) -> int:
         current = OUTPUT.read_text(encoding="utf-8") if OUTPUT.is_file() else ""
         if current != content:
             print(f"{OUTPUT.relative_to(ROOT)} 与 knowledge/operands.json 不同步；"
-                  "运行 python tools/gen_operands_doc.py 重新生成。", file=sys.stderr)
+                  "运行 python scripts/gen_operands_doc.py 重新生成。", file=sys.stderr)
             return 1
         print("operands_reference.md 与知识源同步")
         return 0

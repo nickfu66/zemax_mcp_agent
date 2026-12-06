@@ -7,7 +7,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def test_check_public_passes():
-    result = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "check_public.py")],
+    result = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "check_public.py")],
                             cwd=ROOT, capture_output=True, text=True,
                             encoding="utf-8", errors="replace")
     assert result.returncode == 0, result.stdout + result.stderr

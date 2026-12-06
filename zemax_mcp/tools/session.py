@@ -87,7 +87,7 @@ def first_order(params: dict) -> dict:
 
 @tool(
     "checkpoint",
-    "把当前设计另存为快照（candidates/ 下）。返回路径；恢复用 load_design 读它。",
+    "把当前设计另存为快照（snapshots/ 下）。返回路径；恢复用 load_design 读它。",
     schema({"label": {"type": "string"}}, required=["label"]),
     tags=("session", "write"),
 )

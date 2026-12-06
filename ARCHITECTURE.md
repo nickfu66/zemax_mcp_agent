@@ -243,6 +243,6 @@
 | 新评价函数策略 | 不加在代码里——由 agent 用 `add_operand` 写 | 必须符号感知、约束只加授权面 |
 | 新诊断字段 | `domain/diagnose.py` + 离线测试 | 只能是测量事实，不能是建议 |
 | 新后端 | `backends/` 实现协议 + 注册 | 必须是真引擎，不做近似 |
-| 新案例 | `cases/<名>/`（不入库）| 可复用经验要提炼回 `docs/` 或 `skills/recipes/` |
+| 新案例 | `cases/<名>/`（不入库）| 可复用经验要提炼回 `docs/` 或 `docs/pitfalls.md` |
 
 **硬约束**：`domain/` 与 `tools/` 里出现 `import clr` 或 `ZOSAPI` 视为违规。

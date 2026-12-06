@@ -1,5 +1,17 @@
 # 变更记录
 
+## 3.11.0 — 2026-12-06（目录重命名：名字即作用）
+
+| 原名 | 新名 | 原因 |
+|---|---|---|
+| `tools/`（根） | `scripts/` | 与包内 `zemax_mcp/tools/`（55 工具）同名，易混；它其实只放开发脚本 |
+| `candidates/` | `snapshots/` | 存的是 `checkpoint` 快照，名字更直白；`cases/<task>/candidates/` 同步改 `snapshots/` |
+| `skills/` | 删除，并入 `docs/` | 只剩坑清单与一份迁移说明；`pitfalls.md` 移到 `docs/`，目录名与 Qoder skills 概念冲突 |
+
+- 同步更新 `config.SNAPSHOTS_DIR`、`.gitignore`、`scripts/check_public.py`、CI、所有活文档引用。
+- `tests/test_no_raw_zosapi.py` 的脚本扫描目标由 `skills/recipes` 改为 `scripts`（公开发布脚本仍不得碰 ZOSAPI）。
+- CHANGELOG / spec / vendor 里的历史旧名保留（历史记录不改写）。
+
 ## 3.10.0 — 2026-12-06（审计修复：功能缺陷 + 死代码清理）
 
 ### 修掉的功能缺陷

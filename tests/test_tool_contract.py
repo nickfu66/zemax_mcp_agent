@@ -221,18 +221,18 @@ def fake_backend_only(monkeypatch, tmp_path):
     # brief 工具会写 cases/<task>/brief.json；重定向到临时目录，避免污染仓库。
     from zemax_mcp.tools import brief as brief_tool
     monkeypatch.setattr(brief_tool, "_brief_path", lambda task: tmp_path / task / "brief.json")
-    # 账本工具写 cases/<task>/ledger.jsonl 与 candidates/；一并重定向。
+    # 账本工具写 cases/<task>/ledger.jsonl 与 snapshots/；一并重定向。
     from zemax_mcp.tools import ledger as ledger_tool
     ledger_file = tmp_path / "fake" / "ledger.jsonl"
-    candidates = tmp_path / "fake" / "candidates"
-    monkeypatch.setattr(ledger_tool, "_paths", lambda task: (ledger_file, candidates))
+    snapshots = tmp_path / "fake" / "snapshots"
+    monkeypatch.setattr(ledger_tool, "_paths", lambda task: (ledger_file, snapshots))
     # 配方工具写 cases/<task>/recipes/；重定向。
     from zemax_mcp.tools import recipes as recipes_tool
     monkeypatch.setattr(recipes_tool, "_recipe_path", lambda task: tmp_path / task / "recipes")
     # 预置一个已接受的节点 + 它的 .zmx 快照，供 rollback / resume 使用。
     import json as _json
-    candidates.mkdir(parents=True, exist_ok=True)
-    snapshot = candidates / "node-0001.zmx"
+    snapshots.mkdir(parents=True, exist_ok=True)
+    snapshot = snapshots / "node-0001.zmx"
     snapshot.write_text("VERS 1\n", encoding="utf-8")
     ledger_file.parent.mkdir(parents=True, exist_ok=True)
     ledger_file.write_text(_json.dumps({

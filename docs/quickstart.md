@@ -84,7 +84,7 @@ python -m zemax_mcp.cli call diff_prescription --args '{"before":"原文件.zmx"
 |---|---|
 | `ARCHITECTURE.md` | 完整工作流 10 步、手段清单、诚实清单 |
 | `docs/` | 设计方法论、操作数手册、API 笔记、验收、排障 |
-| `skills/` | 坑速查 + 可复用脚本（`recipes/`）|
+| `docs/pitfalls.md` | 坑速查（agent 必读）|
 | `cases/` | 具体设计任务（默认不入库）|
 | `zemax_mcp/` | MCP server / CLI / 后端 / 领域逻辑 |
 

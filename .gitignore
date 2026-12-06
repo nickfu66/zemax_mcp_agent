@@ -9,8 +9,8 @@ dist/
 *.egg-info/
 
 # ---- 本地运行产物（不入库）----
-candidates/*
-!candidates/.gitkeep
+snapshots/*
+!snapshots/.gitkeep
 *.ZDA
 *_HAMMER.ZMX
 *.log

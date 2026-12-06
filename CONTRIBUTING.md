@@ -38,7 +38,7 @@
 |---|---|---|
 | `design-methodology.md` | **阶段化设计方法论**：阶段目标怎么反推、诊断字段含义、验收口径为什么单调、曲线非单调说明什么 | 操作数参数；API 行为 |
 | `merit-operands-guide.md` | **操作数手册**：方法论、易错点、实测口径 | 完整配方；案例结论；结构化参数（在生成文档里）|
-| `operands_reference.md` | **操作数参考（自动生成）**：参数、推荐权重、失效条件、坑 | 手改（由 `tools/gen_operands_doc.py` 从 `knowledge/operands.json` 生成）|
+| `operands_reference.md` | **操作数参考（自动生成）**：参数、推荐权重、失效条件、坑 | 手改（由 `scripts/gen_operands_doc.py` 从 `knowledge/operands.json` 生成）|
 | `zos_api_notes.md` | **ZOS-API 实测笔记**：本机真实行为、坑位、版本差异 | 设计方法；操作数语义 |
 | `troubleshooting.md` | **排障**：症状 → 先查什么 → 怎么修 | 正常流程说明 |
 | `verification.md` | **验收**：三层证据、假成功识别、交付检查表 | 怎么优化 |
@@ -50,18 +50,16 @@
 
 ---
 
-## 3. `skills/` —— 给 agent 的速查
+## 3. 坑速查（`docs/pitfalls.md`）
 
-| 文件 | 放什么 | 不放什么 |
-|---|---|---|
-| `pitfalls.md` | **坑速查**：每条"现象/原因/对策"，一条一句 | 长推导；教程 |
-| `recipes/README.md` | 已迁入工具层的方法索引 | 脚本正文 |
+`docs/pitfalls.md` 是**给 agent 的坑清单**：每条"现象/原因/对策"，一条一句。
+它不是"工具用法"——用法由 `describe_tool` 从注册表读真实 schema，不会漂移；
+这里只放 schema 表达不了的实测经验。
 
-> 原 `recipes/*.py` 脚本已迁入工具层（`set_variables` `scan_start` `diff_prescription`
-> `apply_merit_recipe` 等），详见 `skills/recipes/README.md`。
-> **硬规则**：`skills/recipes/` 与 `cases/**/work/` 里不得出现 `be.system` /
-> `backend.system`——需要原始 ZOS-API 的操作，要么补进 `backends/zos.py` 并暴露成工具，
-> 要么删掉。`skills/recipes/` 由 `tests/test_no_raw_zosapi.py` 强制。
+> 原 `skills/recipes/*.py` 脚本已全部迁入工具层（`set_variables` `scan_start`
+> `diff_prescription` `apply_merit_recipe` 等），`skills/` 目录已删除。
+> **硬规则**：`cases/**/work/` 里不得出现 `be.system` / `backend.system`——需要原始
+> ZOS-API 的操作，要么补进 `backends/zos.py` 并暴露成工具，要么删掉。
 
 ---
 
@@ -84,7 +82,7 @@
 
 ---
 
-## 5. `cases/` `examples/` `vendor/` `tests/` `tools/` `data/
+## 5. `cases/` `examples/` `vendor/` `tests/` `scripts/` `data/` `snapshots/`
 
 | 路径 | 放什么 | 不放什么 |
 |---|---|---|
@@ -92,10 +90,11 @@
 | `examples/forms/` | **公开教学起点镜头**（只留 cooke-triplet 供 verify --live）| 客户处方；来源不明文件 |
 | `vendor/` | 第三方零依赖代码：带来源头注释 + 许可 + 测试 | 需 numpy 的；许可不清的 |
 | `tests/` | 离线单测；真机测试用 `@pytest.mark.live` 并默认跳过 | 需要人工判断的检查 |
-| `tools/check_public.py` | 发布前卫生检查 | 业务校验 |
+| `scripts/` | 开发脚本：`check_public.py`（发布卫生）、`gen_operands_doc.py`（文档生成）| 业务校验 |
+| `snapshots/` | `checkpoint` 运行时的设计快照（`.zmx`/`.ZDA`，默认 gitignore）| 手工维护的真相 |
 
 > `cases/` 默认被 `.gitignore` 排除。
-> **任务结束后的动作**：把可复用经验提炼到 `docs/` 或 `skills/recipes/`，
+> **任务结束后的动作**：把可复用经验提炼到 `docs/`，
 > 案例目录留在本地。这是"反向更新"的唯一正确路径。
 
 ---
@@ -105,8 +104,8 @@
 ```
 这条内容是什么？
 ├─ 某个具体镜头的指标/结论 ──────────→ cases/<任务>/  （不入库）
-├─ 一条可复用到别的镜头的经验 ────→ docs/ 或 skills/pitfalls.md
-├─ 一段能跑的代码 ─────────────────→ skills/recipes/（要能脱离案例运行）
+├─ 一条可复用到别的镜头的经验 ────→ docs/pitfalls.md
+├─ 一段能跑的代码 ─────────────────→ 补进 backends + 工具，别留脚本
 ├─ 本机 API 的特殊行为 ────────────→ docs/zos_api_notes.md
 ├─ 一个操作数的用法/坑 ────────────→ zemax_mcp/knowledge/operands.json（再 gen_operands_doc）
 ├─ 工作流/阶段/判据 ──────────────→ ARCHITECTURE.md 或 docs/design-methodology.md
@@ -123,7 +122,7 @@
 ```
 python verify.py                # 工具契约 + 离线冒烟
 python -m pytest tests -q      # 单测
-python tools/check_public.py   # 发布卫生
+python scripts/check_public.py   # 发布卫生
 ```
 
 三项全过再提交。另外自查：
@@ -131,7 +130,7 @@ python tools/check_public.py   # 发布卫生
 - [ ] 新内容放对了文件（对照 §6）
 - [ ] 没有在多处重复同一段正文
 - [ ] 改了行为 → 已更新 `CHANGELOG.md`
-- [ ] 改了 API 行为 → 已同步 `docs/zos_api_notes.md` 与 `skills/pitfalls.md`
-- [ ] 改了 `knowledge/operands.json` → 已跑 `python tools/gen_operands_doc.py`
+- [ ] 改了 API 行为 → 已同步 `docs/zos_api_notes.md` 与 `docs/pitfalls.md`
+- [ ] 改了 `knowledge/operands.json` → 已跑 `python scripts/gen_operands_doc.py`
 - [ ] 加了 vendor 文件 → 已更新 `vendor/README.md` 与 `PROVENANCE.md`
-- [ ] 删了工具/文件 → 已同步 `README.md`、`ARCHITECTURE.md`、`skills/recipes/README.md`
+- [ ] 删了工具/文件 → 已同步 `README.md`、`ARCHITECTURE.md`、`CONTRIBUTING.md`

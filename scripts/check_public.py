@@ -2,7 +2,7 @@
 r"""check_public.py - 发布前卫生检查。
 
 用法:
-    python tools/check_public.py
+    python scripts/check_public.py
 
 检查项:
     1. 绝对个人路径（C:\Users\..., /home/...）
@@ -54,10 +54,10 @@ def main() -> int:
         if size > 5 * 1024 * 1024:
             issues.append(("大文件", rel, "%.1f MB" % (size / 1048576)))
         local_only = (rel.startswith("cases" + os.sep) or rel.startswith("_scratch" + os.sep)
-                  or rel.startswith("candidates" + os.sep))
+                  or rel.startswith("snapshots" + os.sep))
         if ext in BAD_EXT and not rel.startswith(ALLOWED_BINARY_DIRS) and not local_only:
             issues.append(("二进制/厂商文件", rel, ext))
-        # local_only（cases / _scratch / candidates）已被 .gitignore 排除，不会上传；
+        # local_only（cases / _scratch / snapshots）已被 .gitignore 排除，不会上传；
         # 若有人 git add -f 强加，下面的 tracked_cases() 会拦下来。
         if ext in TEXT_EXT and size < 2 * 1024 * 1024 and not local_only:
             try:
