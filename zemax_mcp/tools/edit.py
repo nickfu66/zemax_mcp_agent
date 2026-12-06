@@ -25,10 +25,16 @@ def set_surface(params: dict) -> dict:
 
 @tool(
     "set_solve",
-    "设置求解：kind=variable / fixed。只有 variable 的字段会被优化器改动。"
-    "这是当前唯一设变量的工具，必须逐面逐字段显式给——不要指望有批量全开的捷径。"
-    "平面（R=inf）不要设 conic 变量——会被推到天文数字并让追迹崩掉。",
-    schema({"index": {"type": "integer", "minimum": 0}, "field": {"type": "string", "enum": ["radius", "thickness", "conic"]}, "kind": {"type": "string", "enum": ["variable", "fixed"], "default": "variable"}}, required=["index", "field"]),
+    "设置单面单字段的求解：kind=variable / fixed。field 支持 radius/thickness/conic"
+    "（以及非球面的 parm1..parm8）。批量设变量用 set_variables（带 G3 授权门）；"
+    "本工具是单点操作，不做授权校验。"
+    "平面（R=inf）不要设 conic 变量——会被推到天文数字并让追迹崩掉（G4 硬拒绝）。",
+    schema({"index": {"type": "integer", "minimum": 0},
+            "field": {"type": "string",
+                      "enum": ["radius", "thickness", "conic"]
+                              + [f"parm{n}" for n in range(1, 9)]},
+            "kind": {"type": "string", "enum": ["variable", "fixed"], "default": "variable"}},
+           required=["index", "field"]),
     tags=("edit", "write"),
 )
 def set_solve(params: dict) -> dict:

@@ -31,6 +31,9 @@ zemax-mcp-cli = "zemax_mcp.cli:main"
 [tool.setuptools.packages.find]
 include = ["zemax_mcp*"]
 
+[tool.setuptools.package-data]
+"zemax_mcp.knowledge" = ["*.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [

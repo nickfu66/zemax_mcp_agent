@@ -90,6 +90,9 @@ class FakeBackend:
     def set_solve(self, index: int, field: str, kind: str = "variable") -> dict:
         return {"index": index, "field": field, "solve": kind}
 
+    def read_parms(self, index: int) -> dict:
+        return {"index": index, "parms": {"parm1": 0.0, "parm2": -1.5e-4}}
+
     def set_aperture(self, aperture_type: str, value: float) -> dict:
         return {"type": aperture_type, "value": float(value)}
 
@@ -121,7 +124,11 @@ class FakeBackend:
         return {"removed": index}
 
     def list_operands(self, *, with_cells: bool = False) -> dict:
-        return {"count": 0, "operands": []}
+        row = {"index": 1, "type": "EFFL", "target": 50.0, "weight": 20.0,
+               "value": 50.0, "contribution": 0.0}
+        if with_cells:
+            row["cells"] = {f"Param{n}": "0" for n in range(1, 9)}
+        return {"count": 1, "operands": [row]}
 
     def operand_schema(self, operand: str) -> dict:
         return {"operand": operand, "cells": {"Param1": "Wave"}}
@@ -194,6 +201,11 @@ ARGS: dict[str, dict] = {
     "describe_tool": {"tool": "diagnose"},
     "set_surface": {"index": 2, "fields": {"radius": -40.0}},
     "set_solve": {"index": 2, "field": "radius", "kind": "variable"},
+    "set_variables": {"surfaces": [1, "2..3"], "fields": ["radius", "thickness"],
+                      "kind": "variable",
+                      "authority": {"surfaces": [1, 2, 3], "fields": ["radius", "thickness"]}},
+    "capture_state": {"surfaces": [1, 2], "label": "c1"},
+    "restore_state": {"label": "c1"},
     "set_aperture": {"type": "EntrancePupilDiameter", "value": 10.0},
     "set_fields": {"fields": [{"x": 0, "y": 0, "weight": 1},
                               {"x": 0, "y": 10, "weight": 1},
@@ -213,6 +225,7 @@ ARGS: dict[str, dict] = {
     "quick_focus": {},
     "diagnose": {"freq_target": 35, "freq_stretch": 40},
     "clear_merit": {},
+    "check_merit": {},
     "add_operand": {"operand": "MTFT", "target": 0.35, "weight": 4.0,
                     "cells": {"Param1": 1, "Param2": 0, "Param3": 1, "Param4": 35.0}},
     "remove_operand": {"index": 1},
@@ -240,7 +253,7 @@ def test_args_have_no_stale_entries():
 REMOVED_TOOLS = (
     "restore_checkpoint",  # 与 load_design 同一个后端调用
     "merit_value",         # optimize 的 preflight 已返回 merit
-    "preflight",           # 被 check_merit 吸收
+    "preflight",           # 被 check_merit 吸收（工具层与后端方法都已删除）
     "set_all_variables",   # 全开，与授权面冲突
     "plan_campaign",       # 写死的阶段教条
     "run_campaign",        # 评价函数藏在领域代码里，是 merit 失控的发生地

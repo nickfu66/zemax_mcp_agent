@@ -27,6 +27,23 @@ class RecordingBackend:
         return {"index": index, "field": field, "solve": kind}
 
 
+class ParmBackend(RecordingBackend):
+    """带非球面系数的后端：read_parms 返回，set_surface 接收 parmN。"""
+
+    def __init__(self, surfaces, parms):
+        super().__init__(surfaces)
+        self._parms = {int(k): dict(v) for k, v in parms.items()}
+
+    def read_parms(self, index):
+        return {"index": index, "parms": dict(self._parms.get(int(index), {}))}
+
+    def set_surface(self, index, **fields):
+        parms = {k: v for k, v in fields.items() if k.startswith("parm")}
+        if parms:
+            self._parms.setdefault(int(index), {}).update(parms)
+        return super().set_surface(index, **fields)
+
+
 def _system():
     return [
         {"index": 33, "radius": -33.6, "thickness": -35.0, "conic": -1.4},
@@ -88,3 +105,29 @@ def test_freeze_solves_survives_a_failing_field():
     backend = HalfBroken(_system())
     freeze_solves(backend, [33])
     assert ("radius", "fixed") in [s[1:] for s in backend.solves]
+
+
+def test_capture_includes_asphere_parms_when_backend_supports_them():
+    backend = ParmBackend(_system(), {33: {"parm1": 0.0, "parm2": -1.5e-4}})
+    state = capture_state(backend, [33])
+    assert state[33]["parms"] == {"parm1": 0.0, "parm2": -1.5e-4}
+
+
+def test_capture_omits_parms_when_backend_lacks_reader():
+    state = capture_state(RecordingBackend(_system()), [33])
+    assert "parms" not in state[33]
+
+
+def test_restore_writes_parms_back():
+    backend = ParmBackend(_system(), {33: {"parm1": 0.0, "parm2": -1.5e-4}})
+    state = capture_state(backend, [33])
+    backend.set_surface(33, parm1=9.0, parm2=1e72)
+    assert restore_state(backend, state) == []
+    assert backend._parms[33] == {"parm1": 0.0, "parm2": -1.5e-4}
+
+
+def test_freeze_solves_with_explicit_parm_fields():
+    backend = RecordingBackend(_system())
+    freeze_solves(backend, [33], fields=("radius", "parm1", "parm2"))
+    assert sorted(backend.solves) == [(33, "parm1", "fixed"), (33, "parm2", "fixed"),
+                                      (33, "radius", "fixed")]

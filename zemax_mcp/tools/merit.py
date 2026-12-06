@@ -73,10 +73,19 @@ def list_operands(params: dict) -> dict:
 
 @tool(
     "operand_schema",
-    "查某个操作数的 Param1..Param8 列含义（返回真实表头，不猜）。"
+    "查某个操作数的 Param1..Param8 列含义（返回真实表头，不猜），并附上该操作数的"
+    "已知失效条件、推荐权重与坑（来自 knowledge/operands.json）。"
     "写 cells 之前先调它：列含义随操作数类型变化，猜错会静默写到错误的列。",
     schema({"operand": {"type": "string"}}, required=["operand"]),
     tags=("merit", "readonly"),
 )
 def operand_schema(params: dict) -> dict:
-    return ok("operand_schema", backend_for(params).operand_schema(as_str(params, "operand")))
+    name = as_str(params, "operand")
+    result = backend_for(params).operand_schema(name)
+    from ..knowledge import operand as knowledge_operand
+    known = knowledge_operand(name)
+    if known:
+        result["knowledge"] = {key: known[key] for key in
+                               ("summary", "recommended", "failure_conditions", "pitfalls")
+                               if key in known}
+    return ok("operand_schema", result)

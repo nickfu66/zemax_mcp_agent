@@ -40,6 +40,9 @@ _SURFACE_FIELDS = {
     "coating": "Coating",
 }
 
+# 非球面系数在 LDE 里是第 12..19 列（PARM1..8）；ZOS-API 只能用列号访问。
+PARM_COLUMNS = {f"parm{n}": 11 + n for n in range(1, 9)}
+
 
 
 def _count_surf_blocks(path: Path) -> int:
@@ -378,6 +381,19 @@ class ZosBackend:
             surf = lde.GetSurfaceAt(index)
             written = {}
             for key, value in fields.items():
+                if key in PARM_COLUMNS:
+                    cell = surf.GetCellAt(PARM_COLUMNS[key])
+                    try:
+                        cell.DoubleValue = float(value)
+                        got = _finite(cell.DoubleValue)
+                    except Exception as exc:  # noqa: BLE001
+                        raise ToolError(
+                            "tool_param",
+                            f"面 {index} 没有 {key}（该面型不是非球面）或写入失败：{exc}") from exc
+                    if got is None or abs(got - float(value)) > max(1e-12, abs(float(value)) * 1e-9):
+                        raise ToolError("write_mismatch", f"{key} 写入 {value}，回读 {got}")
+                    written[key] = got
+                    continue
                 if key not in _SURFACE_FIELDS:
                     raise ToolError("tool_param", f"不支持的字段 {key!r}",
                                     supported=list(_SURFACE_FIELDS))
@@ -406,10 +422,19 @@ class ZosBackend:
             surf = lde.GetSurfaceAt(index)
             cell_name = {"radius": "RadiusCell", "thickness": "ThicknessCell",
                          "conic": "ConicCell"}.get(field)
-            if not cell_name:
+            if cell_name:
+                cell = getattr(surf, cell_name)
+            elif field in PARM_COLUMNS:
+                try:
+                    cell = surf.GetCellAt(PARM_COLUMNS[field])
+                except Exception as exc:  # noqa: BLE001
+                    raise ToolError(
+                        "tool_param",
+                        f"面 {index} 没有 {field}（该面型不是非球面）：{exc}") from exc
+            else:
                 raise ToolError("tool_param", f"字段不可设为变量：{field}",
-                                supported=["radius", "thickness", "conic"])
-            cell = getattr(surf, cell_name)
+                                supported=["radius", "thickness", "conic"]
+                                          + list(PARM_COLUMNS))
             kind = str(kind).lower()
             if field == "conic" and kind in ("variable", "var", "v"):
                 # 平面（R=inf）的圆锥系数对光路没有任何作用，优化器会把它推到
@@ -573,7 +598,30 @@ class ZosBackend:
                             count += 1
                     except Exception:
                         pass
+                for column in PARM_COLUMNS.values():
+                    try:
+                        if "Variable" in str(surf.GetCellAt(column).GetSolveData().Type):
+                            count += 1
+                    except Exception:
+                        pass
             return count
+
+    def read_parms(self, index: int) -> dict:
+        """读一个面的非球面系数 PARM1..8。非球面面型才有值，其余面返回空 dict。"""
+        with self._lock:
+            lde = self._require_system().LDE
+            if not 0 <= index < lde.NumberOfSurfaces:
+                raise ToolError("tool_param", f"面序号越界：{index}")
+            surf = lde.GetSurfaceAt(index)
+            parms = {}
+            for name, column in PARM_COLUMNS.items():
+                try:
+                    value = _finite(surf.GetCellAt(column).DoubleValue)
+                except Exception:
+                    continue
+                if value is not None:
+                    parms[name] = value
+            return {"index": index, "parms": parms}
 
     # ------------------------------------------------------------------
     # 评价函数
@@ -865,36 +913,6 @@ class ZosBackend:
             except Exception as exc:  # noqa: BLE001
                 raise ToolError("optimization", f"QuickFocus 失败：{exc}") from exc
             return {"ok": bool(ok) and succeeded, "before": before, "after": self.first_order()}
-
-    def preflight(self) -> dict:
-        with self._lock:
-            system = self._require_system()
-            issues = []
-            variables = self.variable_count()
-            if variables == 0:
-                issues.append({"severity": "critical", "code": "no_variables",
-                               "message": "没有任何变量；优化器无法改变设计"})
-            mfe = system.MFE
-            if mfe.NumberOfOperands == 0:
-                issues.append({"severity": "critical", "code": "no_merit",
-                               "message": "评价函数为空"})
-            merit = _finite(mfe.CalculateMeritFunction(), 9e99)
-            if merit >= 9e9:
-                issues.append({"severity": "critical", "code": "merit_uncomputable",
-                               "message": f"merit={merit}（光线追迹失败/设计退化）"})
-            # GetOperandAt 是 1-based（见 list_operands）：0-based 遍历会漏掉最后一个操作数。
-            for index in range(1, mfe.NumberOfOperands + 1):
-                try:
-                    op = mfe.GetOperandAt(index)
-                    weight = _finite(op.Weight)
-                    if weight is not None and weight < 0:
-                        issues.append({"severity": "critical", "code": "negative_weight",
-                                       "message": f"操作数 {index} 权重为负"})
-                except Exception:
-                    continue
-            return {"ready": not any(i["severity"] == "critical" for i in issues),
-                    "issues": issues, "variables": variables,
-                    "operands": mfe.NumberOfOperands, "merit": merit}
 
     # ------------------------------------------------------------------
     # 分析

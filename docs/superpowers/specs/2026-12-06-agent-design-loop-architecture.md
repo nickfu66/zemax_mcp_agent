@@ -531,7 +531,7 @@ zemax_mcp_agent/
 | # | 子项目 | 交付 | 为什么这个顺序 |
 |---|---|---|---|
 | P0 | 仓库卫生 + 死代码清理 + 环境契约 | `git init`；清 12 个已删模块的 `.pyc`；修 `PROVENANCE.md:19` 断链；**删后端死代码 ~400 行（§6.6）并同步瘦身 `FakeBackend`**；**删 7 个冗余工具（§6.1）**；`tools/gen_tools_doc.py`；CI 跑契约测试；库层统一 stdout UTF-8 重编码、路径 ASCII 校验、保存后编码探测、长任务进度回报；`staged_optimize.py:40` 的硬编码 `ROOT` 改相对定位 | 一天；先删后建——不删掉死代码与冗余工具，后面每一层都在跟它们打架 |
-| P1 | `check_merit` + `set_variables` + knowledge 骨架 | `knowledge/operands.yaml` 最小集；`check_merit`（吸收 `preflight`）；`set_variables`（面区间 × 字段 × 含 `parm1..8`）；`capture_state`/`restore_state`；G2/G3 门 | 一天；直接堵住 D3 主因，并补上 §6.4 的表达力缺口 |
+| P1 | ✅ 已完成（2026-12-06） | `knowledge/operands.json` 最小集（9 个操作数）；`check_merit`（吸收 `preflight`）；`set_variables`（面区间 × 字段 × 含 `parm1..8`）；`capture_state`/`restore_state`（含 PARM）；G2/G3 门集中在 `tools/_gate.py` | 一天；直接堵住 D3 主因，并补上 §6.4 的表达力缺口 |
 | P2 | brief + feasibility + 测量对照 | `domain/brief.py` `domain/feasibility.py` `domain/acceptance.py`；4 个 brief 工具；4 个测量工具加 brief 对照；G1 | 判据是所有判定的唯一真相，必须先有 |
 | P3 | 账本 + 两档回路 + 诊断改造 | `domain/ledger.py` `domain/loop.py` `domain/diagnose.py`；`ledger` `rollback` `resume` `evaluate_round`；`diagnose` 重写为只报事实 + 动作类耗尽；`gates.py` 改事实化 + 补系数 sanity；G5–G10 | 结构改动需要回滚与验收门兜底 |
 | P4 | 结构执行器 + diff 重写 | `domain/moves.py` `domain/diff.py`；7 个结构工具 + `scan_start`；后端补截断/接回/面型/非球面系数/玻璃查询/扫描 | 提案需要可执行的去处 |

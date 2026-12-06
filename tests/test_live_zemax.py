@@ -48,6 +48,10 @@ def test_variables_optimize():
     for index in (1, 2, 3, 4, 5, 6):
         assert dispatch("set_solve", {"index": index, "field": "radius",
                                       "kind": "variable"})["ok"]
+    # G2：optimize 前必须有非空评价函数，否则会被 check_merit 拒绝。
+    assert dispatch("clear_merit", {})["ok"]
+    assert dispatch("add_operand", {"operand": "EFFL", "target": 50.0,
+                                    "weight": 20.0})["ok"]
     opt = dispatch("optimize", {"cycles": "Fixed_1_Cycle", "timeout_s": 120})
     assert opt["ok"], opt
 

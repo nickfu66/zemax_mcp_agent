@@ -22,6 +22,7 @@ ERROR_FAMILIES = {
     "api_mismatch": "本机 ZOS-API 枚举/方法名与预期不同；用 list_enum_members 查真实值。",
     "write_mismatch": "写入后回读不一致；设计未被正确修改。",
     "preflight_failed": "优化前检查未通过；先修 issues，不要强行 optimize。",
+    "gate": "质量门拒绝：动作越出授权或违反硬约束；按 details 修正，不要绕过。",
     "optimization": "优化器启动/执行失败或超时。",
     "analysis": "分析计算失败或没有可读结果。",
     "timeout": "操作超过给定时间预算。",

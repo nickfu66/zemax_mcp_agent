@@ -1,15 +1,27 @@
 """优化工具。"""
 from __future__ import annotations
 
-from ..envelope import ToolError, as_int, as_str, ok
+from ..domain import merit as merit_domain
+from ..envelope import as_int, as_str, ok
 from ._backend import backend_for
+from ._gate import require_merit_ready
 from .registry import schema, tool
+
+
+def _check(backend) -> dict:
+    """跑一次完整体检（与 check_merit 工具同一套逻辑），供 G2 门使用。"""
+    return merit_domain.check_merit(
+        backend.describe(),
+        backend.list_operands(with_cells=True),
+        {"variable_count": backend.variable_count(),
+         "merit": backend.merit_value(),
+         "first_order": backend.first_order()})
 
 
 @tool(
     "optimize",
-    "受控局部优化。内部先做 preflight（变量数/评价函数/merit 可算/负权重），未就绪直接拒绝"
-    "（不碰设计），issues 在 error.details 里。algorithm: "
+    "受控局部优化。前置跑完整 check_merit；有 critical 直接拒绝（G2），不碰设计，"
+    "issues 在 error.details 里。algorithm: "
     "DampedLeastSquares / OrthogonalDescent；cycles: Fixed_1_Cycle / Fixed_5_Cycles / Fixed_10_Cycles / Fixed_50_Cycles / Automatic / Infinite。"
     "返回 merit_before/after 与 verdict；verdict 只表示 merit 趋势，不是像质结论。",
     schema({
@@ -21,32 +33,29 @@ from .registry import schema, tool
 )
 def optimize(params: dict) -> dict:
     backend = backend_for(params)
-    pf = backend.preflight()
-    if not pf.get("ready"):
-        raise ToolError("preflight_failed", "preflight 未通过，拒绝优化",
-                        issues=pf.get("issues"))
+    report = _check(backend)
+    require_merit_ready(report)
     return ok("optimize", backend.optimize(
         algorithm=as_str(params, "algorithm", default="DampedLeastSquares"),
         cycles=as_str(params, "cycles", default="Fixed_10_Cycles"),
         timeout_s=as_int(params, "timeout_s", default=180, minimum=5, maximum=3600)),
-        preflight=pf)
+        check_merit=report)
 
 
 @tool(
     "hammer",
     "Hammer / 全局-局部混合优化（OpticStudio OpenHammerOptimization）。较慢，适合局部"
-    "最优卡住时跳坑。会自行保存 *_HAMMER.ZMX 副本。",
+    "最优卡住时跳坑。前置同样跑 check_merit，有 critical 直接拒绝。会自行保存 *_HAMMER.ZMX 副本。",
     schema({"timeout_s": {"type": "integer", "minimum": 30, "maximum": 3600, "default": 300}}),
     tags=("optimize", "write"),
 )
 def hammer(params: dict) -> dict:
     backend = backend_for(params)
-    pf = backend.preflight()
-    if not pf.get("ready"):
-        raise ToolError("preflight_failed", "preflight 未通过，拒绝 Hammer",
-                        issues=pf.get("issues"))
+    report = _check(backend)
+    require_merit_ready(report)
     return ok("hammer", backend.hammer(
-        timeout_s=as_int(params, "timeout_s", default=300, minimum=30, maximum=3600)))
+        timeout_s=as_int(params, "timeout_s", default=300, minimum=30, maximum=3600)),
+        check_merit=report)
 
 
 @tool(

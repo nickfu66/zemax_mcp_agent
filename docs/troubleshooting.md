@@ -47,10 +47,12 @@
 
 ## C. 优化
 
-### C1 `optimize` 报 `preflight_failed`
+### C1 `optimize` 报 `gate`（G2：check_merit 未通过）
 
-`optimize` / `hammer` 内部先做 preflight，未就绪会**直接拒绝、不碰设计**，
-issues 在 `error.details` 里。先修 critical 项（无波长/光阑在玻璃上/像面缺失/厚度 ≤ 0）再优化。
+`optimize` / `hammer` 前置跑完整 `check_merit`，有 critical 会**直接拒绝、不碰设计**，
+明细在 `error.details.critical` 里。先调 `check_merit` 看每条 finding 的 `fix`：
+常见 critical 是空评价函数、无变量、MTFT/MTFS target=0、OPDX 主光线单点、
+merit≥1e8、F#≥1e4（追迹已死）。修完再优化。
 
 ### C2 merit 降了但 MTF 没变好
 

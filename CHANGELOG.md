@@ -1,5 +1,32 @@
 # 变更记录
 
+## 3.2.0 — 2026-12-06（P1：评价函数体检 + 批量变量 + 知识层）
+
+### 新增
+
+| 工具 | 作用 |
+|---|---|
+| `check_merit` | 吸收 `preflight` 并补全：变量数、merit 可算、负权重、目标项权重占比、逐项失效条件（MTFT/MTFS target=0 / Param2≠0、MNCT/MXCT 符号、OPDX 主光线单点）、操作数数量、追迹死亡哨兵 |
+| `set_variables` | 面区间 × `{radius,thickness,conic,parm1..8}` × `{variable,fixed}` 一次设完；G3 授权门（面号/字段越界即拒） |
+| `capture_state` / `restore_state` | 内存快照与回滚，覆盖 R/T/K + 非球面 PARM1-8（LDE 列 12..19），不落盘 |
+
+- `zemax_mcp/knowledge/operands.json`：操作数语义/失效条件/推荐权重（数据，非散文），`check_merit` 与 `operand_schema` 都读它。用 JSON 而非 YAML，保持主链零依赖（CI 只装 pytest）。
+- `domain/merit.py`（体检纯逻辑）、`domain/variables.py`（字段归一 + G3）、`tools/_gate.py`（G2/G3 集中实现）。
+- 错误家族 `gate`：门拒绝有稳定 `code` + `fix`，agent 可按 code 分支。
+
+### 改动
+
+- `set_solve` 的 `field` 枚举扩到 `parm1..parm8`（非球面系数作变量，§6.4 的表达力缺口）。
+- `optimize` / `hammer` 前置从后端 `preflight` 换成完整 `check_merit`（G2 + G10）。
+- `operand_schema` 附上 `knowledge`（推荐值/失效条件/坑）。
+- `state.py` 的快照/冻结支持非球面系数。
+
+### 删掉的
+
+- 后端 `preflight()`：已被 `domain/merit.py` 完全取代，工具层不再调用；同时补了 PARM 单元格读写（`set_surface`/`set_solve`/`read_parms`），后端净增 18 行。
+
+工具 29 → 33 个。
+
 ## 3.1.0 — 2026-12-06（死代码清理 + 事实型诊断）
 
 ### 删掉的

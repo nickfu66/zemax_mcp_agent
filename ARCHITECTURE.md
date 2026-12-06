@@ -37,9 +37,9 @@
 ```
   入口层   server.py (MCP stdio) / cli.py (命令行) / Python API
               ↓  全部只调 dispatch(name, params)
-  工具层   tools/{session,edit,merit,measure,optimize,diagnose}.py   29 个工具
-              ↓  参数校验 + 统一信封 + 回读校验
-  领域层   domain/{limits,gates,diagnose,state}.py
+  工具层   tools/{session,edit,merit,merit_check,variables,measure,optimize,diagnose}.py   33 个工具
+              ↓  参数校验 + 统一信封 + 回读校验 + 质量门（_gate.py）
+  领域层   domain/{limits,gates,diagnose,state,merit,variables}.py + knowledge/
               ↓  纯逻辑，不 import ZOSAPI，可离线单测
   后端层   backends/zos.py（唯一 import ZOSAPI 的地方）+ base.py
               ↓
