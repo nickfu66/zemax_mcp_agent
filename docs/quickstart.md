@@ -32,7 +32,7 @@ python verify.py --live
 
 ```
 python -m zemax_mcp                 # stdio MCP server
-python -m zemax_mcp.cli list        # 列出工具（52 个）
+python -m zemax_mcp.cli list        # 列出工具（55 个）
 python -m zemax_mcp.cli describe diagnose
 python -m zemax_mcp.cli call describe_lens --args '{}'
 ```

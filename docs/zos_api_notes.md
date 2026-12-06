@@ -107,7 +107,10 @@ for i in range(1, LDE.NumberOfSurfaces - 1):
 回读 `LDE.StopSurface` 校验。
 
 - `surface.Material`、`surface.Coating` 可写。
-- `surface.ChangeType(ZOSAPI.Editors.LDE.SurfaceType.Standard)` 报 `No method matches given arguments`；本项目不暴露改面型工具。
+- 改面型：`ChangeType` 接受 `ISurfaceTypeSettings`，**不是枚举**。正确用法（实测）：
+  `surf.ChangeType(surf.GetSurfaceTypeSettings(enum))`。枚举名以
+  `list_enum_members("SurfaceType")` 为准（如 `EvenAspheric`，不是 `EvenAsphere`）。
+  改完 `UpdateStatus()`，再回读 `TypeName` 校验。工具：`set_surface_type`。
 - `LDE.InsertNewSurfaceAt(index)` / `RemoveSurfaceAt(index)` 存在；插入/删除后所有面号可能移动，必须重建 merit。
 
 ## 3. 视场 / 波长

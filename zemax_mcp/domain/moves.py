@@ -10,7 +10,7 @@ insert_element 的 t/n 补偿：往空气间隔里插入厚 t、折射率 n 的�
 from __future__ import annotations
 
 STRUCTURE_KINDS = {"element_add", "element_remove", "glass_change",
-                   "surface_type_change", "stop_move"}
+                   "surface_type_change", "stop_move", "isolate_group"}
 
 
 def approved(brief: dict | None, kind: str, surfaces) -> dict | None:

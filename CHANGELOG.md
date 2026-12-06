@@ -1,5 +1,26 @@
 # 变更记录
 
+## 3.8.0 — 2026-12-06（补齐 P4 缺口：改面型 + 截断法）
+
+### 新增
+
+| 工具 | 作用 |
+|---|---|
+| `set_surface_type` | 改面型（Standard↔EvenAspheric 等）。`ChangeType` 接受 `ISurfaceTypeSettings`，正确用法 `ChangeType(GetSurfaceTypeSettings(enum))`（实测）；G3 结构门 |
+| `isolate_group` | 截断法：把面区间截成独立系统，移植孔径/视场/波长/材料目录后追迹正常（F#<1e4），让 EFLY 类子组约束从 nan 变可表达 |
+| `splice_back` | 把子组写回原区间并切回原系统（先删原区间再拷回，避免面数翻倍）|
+
+### 修正
+
+- `docs/zos_api_notes.md`：`ChangeType` 的正确用法（旧记录误判为"签名不匹配、不提供工具"）。
+
+### 验证
+
+- 真机（OpticStudio 2024 + pythonnet）：`ZEMAX_LIVE=1 pytest tests/test_live_zemax.py` 6 项全过，含改面型、截断/接回（EFL 复原）。
+- 离线 194 passed，`--selftest` OK。
+
+工具 52 → 55 个。
+
 ## 3.7.0 — 2026-12-06（P6：recipes 归并 + 硬规则落地）
 
 ### 新增

@@ -1,11 +1,8 @@
-"""结构动作工具：换玻璃、加片、删片、查玻璃。
+"""结构动作工具：换玻璃、加片、删片、改面型、查玻璃。
 
 每个写操作都必须先通过 ``domain/moves.authorize``：结构动作不在
 ``brief.authority.structure`` 里就拒绝，并返回提案 payload（改什么、为什么）——
 不写镜头。这就是"每次结构改动都在对话里提案"的落点，没有预先授权口子。
-
-改面型（``set_surface_type``）本机 ZOS-API 的 ``ChangeType`` 签名不匹配
-（见 docs/zos_api_notes.md），暂不提供；需要时直接改 .zmx 再 load。
 """
 from __future__ import annotations
 
@@ -21,6 +18,53 @@ def _require_structure(params: dict, kind: str, surfaces) -> None:
     rejection = moves_domain.authorize(brief, kind, surfaces)
     if rejection is not None:
         raise ToolError("gate", f"{kind} 拒绝：{rejection['message']}", **rejection)
+
+
+@tool(
+    "set_surface_type",
+    "改某面的面型（如 Standard → EvenAspheric）。G3 结构门：需以 kind=surface_type_change 批准。"
+    "改面型会重置该面的系数与变量；返回 before/after，之后必须重建 merit。"
+    "面型名以 list_enum_members('SurfaceType') 为准（如 EvenAspheric，不是 EvenAsphere）。",
+    schema({"index": {"type": "integer", "minimum": 0},
+            "surface_type": {"type": "string"}, "task": {"type": "string"}},
+           required=["index", "surface_type"]),
+    tags=("move:structure", "write"),
+)
+def set_surface_type(params: dict) -> dict:
+    index = as_int(params, "index", minimum=0)
+    _require_structure(params, "surface_type_change", [index])
+    result = backend_for(params).set_surface_type(index, as_str(params, "surface_type"))
+    result["note"] = "改面型会重置该面系数与变量；必须重建 merit 并复测。"
+    return ok("set_surface_type", result)
+
+
+@tool(
+    "isolate_group",
+    "截断法：把 [start, stop] 面截成独立系统，让 EFLY 类子组焦距约束从 nan 变可表达。"
+    "自动移植孔径/视场/波长/材料目录（否则子组追迹会死）。G3 结构门：需以 "
+    "kind=isolate_group 批准。切到子组后，优化与测量都作用于子组；splice_back 回到原系统。",
+    schema({"start": {"type": "integer", "minimum": 1},
+            "stop": {"type": "integer", "minimum": 1}, "task": {"type": "string"}},
+           required=["start", "stop"]),
+    tags=("move:structure", "write"),
+)
+def isolate_group(params: dict) -> dict:
+    start = as_int(params, "start", minimum=1)
+    stop = as_int(params, "stop", minimum=1)
+    if stop < start:
+        raise ToolError("tool_param", "stop 必须 >= start")
+    _require_structure(params, "isolate_group", [start, stop])
+    return ok("isolate_group", backend_for(params).isolate_group(start, stop))
+
+
+@tool(
+    "splice_back",
+    "把 isolate_group 截出的子组写回原系统的原区间，并切回原系统。返回接回后的一阶量。",
+    schema({"task": {"type": "string"}}),
+    tags=("move:structure", "write"),
+)
+def splice_back(params: dict) -> dict:
+    return ok("splice_back", backend_for(params).splice_back())
 
 
 @tool(

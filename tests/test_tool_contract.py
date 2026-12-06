@@ -90,6 +90,17 @@ class FakeBackend:
     def set_solve(self, index: int, field: str, kind: str = "variable") -> dict:
         return {"index": index, "field": field, "solve": kind}
 
+    def set_surface_type(self, index: int, surface_type: str) -> dict:
+        return {"index": index, "before": "Standard", "after": surface_type}
+
+    def isolate_group(self, start: int, stop: int) -> dict:
+        return {"start": start, "stop": stop, "surfaces_in_group": stop - start + 1,
+                "first_order": {"effective_focal_length_mm": 50.0}}
+
+    def splice_back(self) -> dict:
+        return {"restored": True, "start": 2, "stop": 3,
+                "first_order": {"effective_focal_length_mm": 50.0}}
+
     def read_parms(self, index: int) -> dict:
         return {"index": index, "parms": {"parm1": 0.0, "parm2": -1.5e-4}}
 
@@ -249,6 +260,10 @@ def fake_backend_only(monkeypatch, tmp_path):
                            "approved_at": "2026-12-06T00:00:00", "rationale": "test"},
                           {"kind": "element_remove", "surfaces": [2],
                            "approved_at": "2026-12-06T00:00:00", "rationale": "test"},
+                          {"kind": "surface_type_change", "surfaces": [2],
+                           "approved_at": "2026-12-06T00:00:00", "rationale": "test"},
+                          {"kind": "isolate_group", "surfaces": [2, 3],
+                           "approved_at": "2026-12-06T00:00:00", "rationale": "test"},
                       ]},
         "feasibility": {"checked": True, "feasible": True, "notes": ""},
         "history": [{"version": 1, "at": "2026-12-06T00:00:00", "reason": "test"}],
@@ -313,6 +328,9 @@ ARGS: dict[str, dict] = {
     "insert_element": {"index": 2, "thickness": 2.5, "material": "N-BK7",
                        "index_of_refraction": 1.589, "task": "fake"},
     "remove_element": {"index": 2, "task": "fake"},
+    "set_surface_type": {"index": 2, "surface_type": "EvenAspheric", "task": "fake"},
+    "isolate_group": {"start": 2, "stop": 3, "task": "fake"},
+    "splice_back": {"task": "fake"},
     "diff_prescription": {"before": "@before", "after": "@after", "allowed": [1, 2]},
     "scan_start": {"frequency": 50, "axis1": {"surface": 2, "field": "thickness",
                                               "start": 4.0, "stop": 6.0, "step": 1.0}},

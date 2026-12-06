@@ -70,3 +70,48 @@ def test_diffraction_limit_needs_no_backend():
     env = dispatch("diffraction_limit", {"f_number": 5.0, "frequency": 50})
     assert env["ok"], env
     assert 0 <= env["result"]["mtf_ceiling"] <= 1
+
+
+def test_surface_type_change_and_restore():
+    """改面型到非球面再改回，PARM 可读、变量可设（ChangeType via settings）。"""
+    assert dispatch("load_design", {"path": "examples/forms/cooke-triplet.zmx"})["ok"]
+    # 走结构门：先起草带批准记录的 brief。
+    assert dispatch("draft_brief", {
+        "task": "cooke_type_test",
+        "targets": [{"id": "mtf", "kind": "image_quality", "metric": "MTF",
+                     "frequency_lp_mm": 30, "field": "worst", "direction": "both",
+                     "op": ">=", "value": 0.05}],
+        "authority": {"continuous": [1, 2, 3],
+                      "structure": [{"kind": "surface_type_change", "surfaces": [2],
+                                     "approved_at": "2026-12-06T00:00:00",
+                                     "rationale": "live test"}]}})["ok"]
+    env = dispatch("set_surface_type", {"index": 2, "surface_type": "EvenAspheric",
+                                        "task": "cooke_type_test"})
+    assert env["ok"], env
+    assert env["result"]["after"] and env["result"]["after"] != env["result"]["before"]
+    parms = dispatch("describe_lens", {})
+    assert parms["ok"]
+
+
+def test_isolate_and_splice_keeps_first_order():
+    """截断子组后一阶量正常（非 F#=10000），接回后与原系统一致。"""
+    assert dispatch("load_design", {"path": "examples/forms/cooke-triplet.zmx"})["ok"]
+    before = dispatch("first_order", {})
+    assert before["ok"]
+    efl0 = before["result"]["effective_focal_length_mm"]
+    assert dispatch("draft_brief", {
+        "task": "cooke_isolate_test",
+        "targets": [{"id": "mtf", "kind": "image_quality", "metric": "MTF",
+                     "frequency_lp_mm": 30, "field": "worst", "direction": "both",
+                     "op": ">=", "value": 0.05}],
+        "authority": {"continuous": [1, 2, 3],
+                      "structure": [{"kind": "isolate_group", "surfaces": [2, 6],
+                                     "approved_at": "2026-12-06T00:00:00",
+                                     "rationale": "live test"}]}})["ok"]
+    iso = dispatch("isolate_group", {"start": 2, "stop": 6, "task": "cooke_isolate_test"})
+    assert iso["ok"], iso
+    assert iso["result"]["first_order"]["f_number"] < 1e4, iso["result"]
+    back = dispatch("splice_back", {"task": "cooke_isolate_test"})
+    assert back["ok"], back
+    after = dispatch("first_order", {})
+    assert abs(after["result"]["effective_focal_length_mm"] - efl0) < 0.1

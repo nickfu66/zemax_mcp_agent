@@ -75,6 +75,7 @@ class ZosBackend:
         self._enums: dict[str, Any] = {}
         self._path: str | None = None
         self._open_error: str | None = None
+        self._isolate: dict | None = None
 
     # ------------------------------------------------------------------
     # 生命周期
@@ -414,6 +415,32 @@ class ZosBackend:
                 written[key] = got if not isinstance(got, str) else str(got)
             return {"index": index, "written": written}
 
+    def set_surface_type(self, index: int, surface_type: str) -> dict:
+        """改面型。ChangeType 接受 ISurfaceTypeSettings（不是枚举）：
+        先 GetSurfaceTypeSettings(enum) 再 ChangeType(settings)（实测）。
+        改面型会重置该面的系数/变量，调用方须显式重建。
+        """
+        with self._lock:
+            lde = self._require_system().LDE
+            if not 0 <= index < lde.NumberOfSurfaces:
+                raise ToolError("tool_param", f"面序号越界：{index}")
+            surf = lde.GetSurfaceAt(index)
+            before = str(getattr(surf, "TypeName", ""))
+            try:
+                enum = self.resolve_enum("SurfaceType", surface_type)
+                settings = surf.GetSurfaceTypeSettings(enum)
+                surf.ChangeType(settings)
+                self.system.UpdateStatus()
+            except ToolError:
+                raise
+            except Exception as exc:  # noqa: BLE001
+                raise ToolError("engine_error", f"改面型失败：{exc}") from exc
+            after = str(getattr(surf, "TypeName", ""))
+            if after == before:
+                raise ToolError("write_mismatch",
+                                f"改面型后类型仍是 {after}（目标 {surface_type}）")
+            return {"index": index, "before": before, "after": after}
+
     def set_solve(self, index: int, field: str, kind: str = "variable") -> dict:
         with self._lock:
             lde = self._require_system().LDE
@@ -582,6 +609,130 @@ class ZosBackend:
                 raise ToolError("engine_error", "RemoveSurfaceAt 返回 False")
             self.system.UpdateStatus()
             return {"removed": index, "number_of_surfaces": lde.NumberOfSurfaces}
+
+    # ------------------------------------------------------------------
+    # 截断法（isolate_group / splice_back）
+    # ------------------------------------------------------------------
+    def isolate_group(self, start: int, stop: int) -> dict:
+        """把 [start, stop] 面截成独立系统，供 EFLY 类约束从 nan 变可表达。
+
+        做法（实测）：新建顺序系统 → 拷该面区间 → 移植孔径/视场/波长/材料目录，
+        否则追迹会死（F#=10000、spot 空）。原系统保留在 app 里，splice_back 会回来。
+        """
+        with self._lock:
+            src = self._require_system()
+            lde = src.LDE
+            n = int(lde.NumberOfSurfaces)
+            if not (1 <= start <= stop <= n - 2):
+                raise ToolError("tool_param",
+                                f"面区间 [{start},{stop}] 必须在 1..{n - 2}")
+            if self._isolate is not None:
+                raise ToolError("tool_param",
+                                "已有一个截断子组；先 splice_back 再截断新的")
+            count = stop - start + 1
+            import ZOSAPI  # noqa: F401
+            try:
+                new = self._app.CreateNewSystem(self._Z.SystemType.Sequential)
+                if new is None:
+                    raise ToolError("engine_error", "CreateNewSystem 返回 None")
+                dst = new.LDE
+                while dst.NumberOfSurfaces > 2:
+                    dst.RemoveSurfaceAt(1)
+                dst.CopySurfacesFrom(lde, start, count, 1)
+                new.UpdateStatus()
+                self._copy_system_data(src, new)
+                self._system = new
+                self._isolate = {"parent": src, "start": start, "stop": stop,
+                                 "path": self._path, "map": self._surface_map(start, stop)}
+                return {"start": start, "stop": stop,
+                        "surfaces_in_group": count,
+                        "first_order": self._first_order_dict(new),
+                        "note": "已切到子组；优化/测量都作用于子组，splice_back 回到原系统。"}
+            except ToolError:
+                self._system = src
+                raise
+            except Exception as exc:  # noqa: BLE001
+                self._system = src
+                raise ToolError("engine_error", f"截断失败：{exc}") from exc
+
+    def splice_back(self) -> dict:
+        """把子组的光学面写回原系统的原区间，切回原系统。"""
+        with self._lock:
+            info = self._isolate
+            if info is None:
+                raise ToolError("tool_param", "没有截断子组；先 isolate_group")
+            parent = info["parent"]
+            child = self._require_system()
+            try:
+                p_lde = parent.LDE
+                c_lde = child.LDE
+                start, stop = info["start"], info["stop"]
+                count = stop - start + 1
+                child_count = int(c_lde.NumberOfSurfaces) - 2
+                if count != child_count:
+                    raise ToolError("tool_param",
+                                    "子组面数已变（插/删面），无法按原区间接回；"
+                                    "请重做 isolate_group")
+                # CopySurfacesFrom 是"插入"而非"覆盖"：先删原区间，再拷回，
+                # 否则面数翻倍、后续面整体错位（实测 EFL 50→67）。
+                p_lde.RemoveSurfacesAt(start, count)
+                p_lde.CopySurfacesFrom(c_lde, 1, count, start)
+                parent.UpdateStatus()
+            except ToolError:
+                raise
+            except Exception as exc:  # noqa: BLE001
+                raise ToolError("engine_error", f"接回失败：{exc}") from exc
+            self._system = parent
+            self._isolate = None
+            return {"restored": True, "start": start, "stop": stop,
+                    "first_order": self._first_order_dict(parent)}
+
+    @staticmethod
+    def _surface_map(start: int, stop: int) -> dict:
+        return {i - start + 1: i for i in range(start, stop + 1)}
+
+    def _copy_system_data(self, src, dst) -> None:
+        """移植孔径/视场/波长/材料目录。缺任何一项子组追迹都会死。"""
+        ssd, dsd = src.SystemData, dst.SystemData
+        for name in ("SCHOTT", "MISC", "CDGM"):
+            try:
+                dsd.MaterialCatalogs.AddCatalog(name)
+            except Exception:
+                pass
+        try:
+            dsd.Aperture.ApertureType = ssd.Aperture.ApertureType
+            dsd.Aperture.ApertureValue = ssd.Aperture.ApertureValue
+        except Exception:
+            pass
+        try:
+            while dsd.Wavelengths.NumberOfWavelengths > 1:
+                dsd.Wavelengths.RemoveWavelength(dsd.Wavelengths.NumberOfWavelengths)
+            first = ssd.Wavelengths.GetWavelength(1)
+            dsd.Wavelengths.GetWavelength(1).Wavelength = first.Wavelength
+            dsd.Wavelengths.GetWavelength(1).Weight = first.Weight
+            for i in range(2, ssd.Wavelengths.NumberOfWavelengths + 1):
+                wave = ssd.Wavelengths.GetWavelength(i)
+                dsd.Wavelengths.AddWavelength(wave.Wavelength, wave.Weight)
+        except Exception:
+            pass
+        try:
+            dsd.Fields.SetFieldType(ssd.Fields.GetFieldType())
+            dsd.Fields.DeleteAllFields()
+            first = ssd.Fields.GetField(1)
+            dsd.Fields.GetField(1).Y = first.Y
+            dsd.Fields.GetField(1).Weight = first.Weight
+            for i in range(2, ssd.Fields.NumberOfFields + 1):
+                field = ssd.Fields.GetField(i)
+                dsd.Fields.AddField(0.0, field.Y, field.Weight)
+        except Exception:
+            pass
+        dst.UpdateStatus()
+
+    def _first_order_dict(self, system) -> dict:
+        values = list(system.LDE.GetFirstOrderData())
+        labels = ["effective_focal_length_mm", "f_number", "back_focal_length_mm"]
+        return {label: _finite(values[i]) for i, label in enumerate(labels)
+                if i < len(values)}
 
     # ------------------------------------------------------------------
     # 变量
