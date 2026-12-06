@@ -108,11 +108,12 @@ def mtf_curve_monotonic(backend, *, low: float, high: float,
 
 def sanity_check(backend, surfaces: list[int], *,
                  k_lim: float = 10.0, radius_min: float = 1.0,
-                 t_max: float = 2000.0) -> list[str]:
+                 t_max: float = 2000.0, parm_max: float = 1e3) -> list[str]:
     """数值体检：优化器是否把参数推到了物理上无意义的量级。
 
     实测优化器会把平面的圆锥推到 1e72，之后整个系统追迹静默失败。
     这类解必须立即丢弃，否则会以"MTF 看起来提升了"的形式混进结果。
+    非球面系数（PARM1-8）同理：超过 ``parm_max`` 视为失控。
     """
     problems: list[str] = []
     try:
@@ -120,6 +121,7 @@ def sanity_check(backend, surfaces: list[int], *,
                      for item in backend.describe().get("surfaces") or []}
     except Exception:
         return problems
+    reader = getattr(backend, "read_parms", None)
     for index in surfaces:
         surface = described.get(index)
         if not surface:
@@ -133,6 +135,15 @@ def sanity_check(backend, surfaces: list[int], *,
             problems.append(f"面{index} 曲率半径 {radius:.3g} 过小")
         if thickness is not None and abs(thickness) > t_max:
             problems.append(f"面{index} 厚度 {thickness:.3g} 过大")
+        if reader is not None:
+            try:
+                parms = reader(index).get("parms") or {}
+            except Exception:
+                parms = {}
+            for name, value in parms.items():
+                number = _finite(value)
+                if number is not None and abs(number) > parm_max:
+                    problems.append(f"面{index} {name} = {number:.3g} 超出量级")
     return problems
 
 

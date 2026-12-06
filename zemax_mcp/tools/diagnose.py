@@ -29,6 +29,8 @@ from .registry import schema, tool
         "band_high": {"type": "number", "minimum": 0.1,
                       "description": "单调性检查频段上限；省略取 max(目标, 拉伸)"},
         "check_curve": {"type": "boolean", "default": True},
+        "task": {"type": "string",
+                 "description": "账本任务名；给了就附带动作类耗尽状态"},
     }, required=["freq_target"]),
     tags=("diagnose", "readonly"),
 )
@@ -44,4 +46,26 @@ def diagnose(params: dict) -> dict:
         freq_stretch=freq_stretch,
         band=band,
         check_curve=as_bool(params, "check_curve", default=True))
-    return ok("diagnose", {"diagnosis": diag.as_dict()})
+    result = {"diagnosis": diag.as_dict()}
+    task = params.get("task")
+    if task:
+        result["move_classes"] = _move_classes(str(task))
+    return ok("diagnose", result)
+
+
+def _move_classes(task: str) -> dict:
+    """从账本读各动作类的连续无改善计数；无账本时返回空。"""
+    from ..domain import ledger as ledger_domain
+    from .ledger import _read
+    try:
+        nodes = _read(task)
+    except Exception:
+        nodes = []
+    classes = {cls: ledger_domain.move_class_streak(nodes, cls)
+               for cls in ("continuous", "search", "structure")}
+    return {"streak": classes,
+            "exhausted": [cls for cls, count in classes.items()
+                          if cls in ("continuous", "search")
+                          and ledger_domain.exhausted(nodes, cls)],
+            "untried": [cls for cls in ("continuous", "search", "structure")
+                        if cls not in ledger_domain.tried_classes(nodes)]}

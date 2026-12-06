@@ -61,6 +61,17 @@ def test_sanity_check_flags_tiny_radius_and_huge_thickness():
     assert any("厚度" in item for item in problems)
 
 
+def test_sanity_check_flags_runaway_asphere_parm():
+    class ParmBackend(FakeBackend):
+        def read_parms(self, index):
+            return {"index": index, "parms": {"parm1": 1e5, "parm2": -1.5e-4}}
+
+    backend = ParmBackend([{"index": 33, "radius": -33.6, "thickness": -35.0, "conic": -1.4}])
+    problems = sanity_check(backend, [33])
+    assert any("parm1" in item for item in problems)
+    assert not any("parm2" in item for item in problems)
+
+
 def test_violations_detect_rising_mtf():
     curves = [{"field_index": 0, "frequencies": [10.0, 20.0, 30.0],
                "tangential": [0.6, 0.5, 0.55], "sagittal": [0.6, 0.5, 0.4]}]

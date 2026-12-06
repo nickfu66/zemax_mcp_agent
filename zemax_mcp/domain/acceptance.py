@@ -112,7 +112,11 @@ def _evaluate_one(target: dict, measured: dict) -> dict:
 
 
 def _evaluate_mtf(target, measured, tid, op, spec, tol):
-    mtf = measured.get("mtf") or {}
+    freq = target.get("frequency_lp_mm")
+    # 优先用按频率分开的测量（同一轮可能测了多个频率）
+    by_freq = measured.get("mtf_by_freq") or {}
+    payload = by_freq.get(freq) if freq is not None else None
+    mtf = payload if payload is not None else (measured.get("mtf") or {})
     rows = _select_fields(mtf.get("per_field") or [], target.get("field", "worst"))
     direction = target.get("direction", "both")
     values = _mtf_from_rows(rows, direction)

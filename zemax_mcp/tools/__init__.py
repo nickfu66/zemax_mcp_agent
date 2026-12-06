@@ -10,6 +10,7 @@ from . import merit_check  # noqa: F401,E402
 from . import variables  # noqa: F401,E402
 from . import measure  # noqa: F401,E402
 from . import optimize  # noqa: F401,E402
+from . import ledger  # noqa: F401,E402
 from . import diagnose  # noqa: F401,E402
 
 __all__ = ["TOOLS", "dispatch", "listing", "schema", "tool"]

@@ -18,6 +18,11 @@ from .registry import schema, tool
 _SNAPSHOTS: dict[str, dict[int, dict]] = {}
 
 
+def snapshots() -> dict[str, dict[int, dict]]:
+    """供账本工具访问的内存快照存储。"""
+    return _SNAPSHOTS
+
+
 @tool(
     "set_variables",
     "批量设置连续量变量：面（支持 [26, '26..32', 33] 混写）× 字段"

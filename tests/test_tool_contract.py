@@ -192,6 +192,23 @@ def fake_backend_only(monkeypatch, tmp_path):
     # brief 工具会写 cases/<task>/brief.json；重定向到临时目录，避免污染仓库。
     from zemax_mcp.tools import brief as brief_tool
     monkeypatch.setattr(brief_tool, "_brief_path", lambda task: tmp_path / task / "brief.json")
+    # 账本工具写 cases/<task>/ledger.jsonl 与 candidates/；一并重定向。
+    from zemax_mcp.tools import ledger as ledger_tool
+    ledger_file = tmp_path / "fake" / "ledger.jsonl"
+    candidates = tmp_path / "fake" / "candidates"
+    monkeypatch.setattr(ledger_tool, "_paths", lambda task: (ledger_file, candidates))
+    # 预置一个已接受的节点 + 它的 .zmx 快照，供 rollback / resume 使用。
+    import json as _json
+    candidates.mkdir(parents=True, exist_ok=True)
+    snapshot = candidates / "node-0001.zmx"
+    snapshot.write_text("VERS 1\n", encoding="utf-8")
+    ledger_file.parent.mkdir(parents=True, exist_ok=True)
+    ledger_file.write_text(_json.dumps({
+        "node": 1, "parent": 0, "tier": "accept",
+        "move": {"class": "continuous", "tool": "set_variables", "args": {}},
+        "brief_version": 1, "measured": {}, "verdict": "accepted",
+        "accepted": True, "best": True, "zmx": str(snapshot),
+    }) + "\n", encoding="utf-8")
     # optimize/hammer 受 G1 门约束：预置一份已过可行性的 brief。
     feasible = {
         "version": 1, "task": "fake",
@@ -250,6 +267,12 @@ ARGS: dict[str, dict] = {
     "brief_status": {"task": "fake"},
     "revise_brief": {"task": "fake", "reason": "收紧容差"},
     "feasibility": {"task": "fake"},
+    "evaluate_round": {"task": "fake", "tier": "accept", "move_class": "continuous",
+                       "tool_name": "set_variables", "move_args": {"surfaces": [1]},
+                       "diff": {"authorized_only": True, "changed": [1]}},
+    "ledger": {"task": "fake"},
+    "rollback": {"task": "fake", "node": 1},
+    "resume": {"task": "fake"},
     "add_operand": {"operand": "MTFT", "target": 0.35, "weight": 4.0,
                     "cells": {"Param1": 1, "Param2": 0, "Param3": 1, "Param4": 35.0}},
     "remove_operand": {"index": 1},
