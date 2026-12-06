@@ -80,6 +80,9 @@ class FakeBackend:
         return {"effective_focal_length_mm": 50.0, "f_number": 4.0,
                 "back_focal_length_mm": 40.0, "value_basis": "MODEL"}
 
+    def group_first_order(self, start: int, stop: int) -> float:
+        return 50.0
+
     def enum_members(self, enum_name: str) -> list[str]:
         return ["Standard", "EvenAsphere"]
 
@@ -401,6 +404,30 @@ def test_tool_succeeds_against_conforming_backend(name):
     )
 
 
+def test_revise_brief_can_approve_structure():
+    """revise_brief 的 structure 参数必须真的追加批准记录（此前文案指向不存在的工具）。"""
+    from zemax_mcp.tools import brief as brief_tool
+
+    before = brief_tool._ACTIVE["fake"]["version"]
+    env = dispatch("revise_brief", {
+        "task": "fake", "reason": "批准换玻璃",
+        "structure": {"kind": "glass_change", "surfaces": [33], "rationale": "实测需要"}})
+    assert env["ok"], env
+    brief = brief_tool._ACTIVE["fake"]
+    assert brief["version"] == before + 1
+    assert any(r["kind"] == "glass_change" and r["surfaces"] == [33]
+               for r in brief["authority"]["structure"])
+
+
+def test_efl_locked_maximin_auto_weights_worst_field():
+    """efl_locked_maximin 必须名副其实：没给 weights 时自动给最差视场加权。"""
+    env = dispatch("apply_merit_recipe", {
+        "recipe": "efl_locked_maximin", "fields": [1, 2, 3], "efl_target": 50.0,
+        "freqs": [35.0], "backend": "fake"})
+    assert env["ok"], env
+    assert env["result"]["maximin_applied"] is True, env["result"]
+
+
 def test_list_backends_reports_reachable_backend_as_available():
     """假后端能 open()，就必须报 available=true——不能靠吞异常给出"不可用"。"""
     env = dispatch("list_backends", {})
@@ -409,6 +436,23 @@ def test_list_backends_reports_reachable_backend_as_available():
     assert entry["available"] is True, entry
     assert "error" not in entry, entry
     assert entry["capabilities"]["engine"] == "fake", entry
+
+
+def test_evaluate_round_measures_efly_target():
+    """回归：EFLY 子组焦距目标必须被 evaluate_round 实测，不能永远 unknown。"""
+    from zemax_mcp.tools import brief as brief_tool
+
+    brief = brief_tool._ACTIVE["fake"]
+    brief["targets"] = [{"id": "efl_group", "kind": "first_order", "metric": "EFLY",
+                         "surfaces": [2, 3], "op": "==", "value": 50.0,
+                         "tolerance": 0.5}]
+    brief_tool._ACTIVE["fake"] = brief
+    env = dispatch("evaluate_round", {"task": "fake", "move_class": "continuous",
+                                      "backend": "fake"})
+    assert env["ok"], env
+    rows = env["result"]["verdict"]["results"]
+    assert rows[0]["pass"] is True, rows  # 假后端 group_first_order 返回 50.0
+    assert rows[0]["measured"] == 50.0
 
 
 def test_set_fields_sends_floats_to_backend():

@@ -72,6 +72,18 @@ def test_diffraction_limit_needs_no_backend():
     assert 0 <= env["result"]["mtf_ceiling"] <= 1
 
 
+def test_group_first_order_reads_subgroup_and_keeps_merit_clean():
+    """EFLY 子组焦距读数必须可用，且读完不污染现有评价函数。"""
+    from zemax_mcp.backends import REGISTRY
+    assert dispatch("load_design", {"path": "examples/forms/cooke-triplet.zmx"})["ok"]
+    backend = REGISTRY.instance(None)
+    before = backend.list_operands()["count"]
+    efl = backend.group_first_order(2, 6)
+    after = backend.list_operands()["count"]
+    assert efl is not None and efl != 0, efl
+    assert before == after, "临时 EFLY 操作数未清理"
+
+
 def test_surface_type_change_and_restore():
     """改面型到非球面再改回，PARM 可读、变量可设（ChangeType via settings）。"""
     assert dispatch("load_design", {"path": "examples/forms/cooke-triplet.zmx"})["ok"]

@@ -34,6 +34,7 @@ class Diagnosis:
     curve_meta: dict = field(default_factory=dict)
     merit_invalid: bool = False
     sign_ok: bool = True
+    sanity_problems: list[str] = field(default_factory=list)
     critical_findings: list[str] = field(default_factory=list)
 
     def as_dict(self) -> dict:
@@ -280,4 +281,8 @@ def diagnose(backend, *, freq_target: float, freq_stretch: float | None = None,
                                   for f in gates.get("findings", [])
                                   if f.get("severity") == "critical"]
         diag.sign_ok = not any("方向与系统约定相反" in f for f in diag.critical_findings)
+        # 系数失控体检（圆锥/非球面系数/半径/厚度被推到天文数字）——只报事实。
+        indices = [int(s.get("index", 0)) for s in description.get("surfaces") or []
+                   if not s.get("is_object") and not s.get("is_image")]
+        diag.sanity_problems = sanity_check(backend, indices)
     return diag

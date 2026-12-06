@@ -1,5 +1,30 @@
 # 变更记录
 
+## 3.10.0 — 2026-12-06（审计修复：功能缺陷 + 死代码清理）
+
+### 修掉的功能缺陷
+
+| 问题 | 修复 |
+|---|---|
+| `evaluate_round` 从不测子组焦距，EFLY 目标永远 unknown、永不 accepted | 后端加只读 `group_first_order(start, stop)`（临时 EFLY 操作数，读完即删不污染 merit），`_measure` 按 brief 的一阶量目标填 `group_first_order` |
+| `diagnose` 不报系数失控 | `Diagnosis` 加 `sanity_problems`，`diagnose()` 调用 `sanity_check`（圆锥/非球面系数/半径/厚度越界） |
+| `revise_brief` 文案指向不存在的 `approve_structure`，且无批准结构的入口 | `revise_brief` 加 `structure={kind,surfaces,rationale}` 参数，真正调用 `add_structure_approval` |
+| `efl_locked_maximin` 配方名不副实（从不自动加权） | `apply_merit_recipe` 在无显式 weights 时，测当前 MTF、用 `maximin_weights` 给最差视场加权，返回 `maximin_applied` |
+
+### 删掉的死代码
+
+| 项 | 依据 |
+|---|---|
+| `domain/state.py: freeze_solves` + 3 个测试 | 零生产调用；真机复核 save/reload 无漂移，"保存前冻结"反而破坏 resume |
+| `domain/variables.py: normalize_surfaces` | 零引用（`expand_ranges` 已覆盖） |
+| `domain/ledger.py: children`、`domain/loop.py: tier_of` | 零引用 |
+| `data/capability_cache.json` | 无任何读者（且含本机绝对路径） |
+
+### 验证
+
+- 离线 195 passed；真机 `ZEMAX_LIVE=1` 7 项全过（新增 `group_first_order` 真机读数、EFLY 验收）。
+- 真机复核 save→reload 在 cooke 与 ZMX01 上 spot/EFL 一致。
+
 ## 3.9.0 — 2026-12-06（P5 收尾：docs 生成器）
 
 ### 新增

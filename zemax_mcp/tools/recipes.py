@@ -94,8 +94,29 @@ def list_merit_recipes(params: dict) -> dict:
     tags=("merit", "write"),
 )
 def apply_merit_recipe(params: dict) -> dict:
-    plan = _plan(as_str(params, "recipe"), params)
+    recipe = as_str(params, "recipe")
     backend = backend_for(params)
+    # efl_locked_maximin 名副其实：没显式给 weights 时，先测当前 MTF，
+    # 自动给最差视场更高权重（maximin），再搭 merit。
+    effective = dict(params)
+    maximin_applied = False
+    if recipe == "efl_locked_maximin" and params.get("weights") is None:
+        freq = (params.get("freqs") or [35.0])[0]
+        try:
+            payload = backend.mtf(float(freq))
+            per_field = [min(v for v in (row.get("tangential"), row.get("sagittal"))
+                            if v is not None)
+                         for row in payload.get("per_field") or []
+                         if any(v is not None for v in
+                                (row.get("tangential"), row.get("sagittal")))]
+            auto = recipes_domain.maximin_weights(per_field)
+            if auto:
+                effective["weights"] = auto
+                maximin_applied = True
+        except Exception:
+            pass
+
+    plan = _plan(recipe, effective)
     backend.clear_merit()
     written = []
     for item in plan:
@@ -106,7 +127,8 @@ def apply_merit_recipe(params: dict) -> dict:
         {"variable_count": backend.variable_count(),
          "merit": backend.merit_value(),
          "first_order": backend.first_order()})
-    return ok("apply_merit_recipe", {"recipe": params["recipe"],
+    return ok("apply_merit_recipe", {"recipe": recipe,
+                                     "maximin_applied": maximin_applied,
                                      "summary": recipes_domain.summarize(plan),
                                      "check_merit": report,
                                      "operands": len(written)})

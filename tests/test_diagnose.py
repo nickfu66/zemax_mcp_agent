@@ -106,6 +106,19 @@ def test_diagnose_reports_dead_fields_when_no_light():
     assert diag.spot_max_um == 12.0
 
 
+def test_diagnose_surfaces_runaway_coefficients():
+    """诊断必须报出系数失控（圆锥/非球面系数被推到天文数字），不再只看 gates。"""
+    class Runaway(FakeBackend):
+        def describe(self):
+            return {"surfaces": [
+                {"index": 0, "is_object": True},
+                {"index": 1, "radius": -33.6, "thickness": -35.0, "conic": 1e72},
+            ]}
+
+    diag = diagnose(Runaway(), freq_target=35.0)
+    assert any("面1" in p and "圆锥" in p for p in diag.sanity_problems), diag.sanity_problems
+
+
 def test_diagnose_marks_tracing_dead_on_sentinel_f_number():
     class Dead(FakeBackend):
         def first_order(self):

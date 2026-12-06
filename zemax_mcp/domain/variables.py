@@ -29,20 +29,6 @@ def normalize_fields(fields) -> list[str]:
     return out
 
 
-def normalize_surfaces(surfaces) -> list[int]:
-    if isinstance(surfaces, int) and not isinstance(surfaces, bool):
-        surfaces = [surfaces]
-    if not isinstance(surfaces, (list, tuple)) or not surfaces:
-        raise ValueError("surfaces 必须是非空整数数组")
-    out: list[int] = []
-    for item in surfaces:
-        if isinstance(item, bool) or not isinstance(item, int) or item < 0:
-            raise ValueError(f"面号必须是非负整数：{item!r}")
-        if item not in out:
-            out.append(item)
-    return out
-
-
 def expand_ranges(surfaces) -> list[int]:
     """支持 [26, "26..32", 33] 这种混写；"a..b" 展开为闭区间。"""
     if isinstance(surfaces, int) and not isinstance(surfaces, bool):

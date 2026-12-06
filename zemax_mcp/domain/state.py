@@ -2,9 +2,10 @@
 
 为什么不用 checkpoint 文件做回滚
 --------------------------------
-实测 ``SaveAs`` 写出的 .zmx 再 ``LoadFile`` 回来，求解标志（CURV/GLAS 的第 2 列）
-会被固化，导致 F/#=10000、追迹全失败；而且往返一次要十几秒。
-probe 档每轮都要回滚，必须走内存赋值。
+``SaveAs`` 往返一次要十几秒；probe 档每轮都要回滚，必须走内存赋值。
+（2026-12-06 真机复核：在 cooke 与 ZMX01 折转系统上 save/reload 后
+spot/EFL 与内存态一致，此前担心的"求解标志固化导致 F/#=10000"未复现；
+即便如此，内存回滚仍比落盘往返快一个数量级。）
 
 覆盖范围
 --------
@@ -74,21 +75,3 @@ def restore_state(backend, state: dict[int, dict]) -> list[str]:
         except Exception as exc:  # noqa: BLE001
             failures.append(f"面{index}: {exc}")
     return failures
-
-
-def freeze_solves(backend, surfaces: list[int],
-                  fields=("radius", "thickness", "conic")) -> None:
-    """把指定面的求解标志改回 fixed。
-
-    优化过程中半径/厚度/圆锥都是 variable。``SaveAs`` 会把求解标志一起写进文件，
-    重新 ``LoadFile`` 时 Zemax 会**重新执行求解**，于是文件里的数值和内存状态
-    不一致（实测保存后再打开，点列从 38 um 变成 53 um）。保存前必须先冻结。
-
-    把非球面系数也设成变量时，传入 ``fields=("radius", ..., "parm1", ...)``。
-    """
-    for index in surfaces:
-        for name in fields:
-            try:
-                backend.set_solve(index, name, "fixed")
-            except Exception:
-                pass

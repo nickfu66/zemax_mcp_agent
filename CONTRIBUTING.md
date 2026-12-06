@@ -93,7 +93,6 @@
 | `vendor/` | 第三方零依赖代码：带来源头注释 + 许可 + 测试 | 需 numpy 的；许可不清的 |
 | `tests/` | 离线单测；真机测试用 `@pytest.mark.live` 并默认跳过 | 需要人工判断的检查 |
 | `tools/check_public.py` | 发布前卫生检查 | 业务校验 |
-| `data/capability_cache.json` | 本机枚举缓存（可重建）| 手工维护的真相 |
 
 > `cases/` 默认被 `.gitignore` 排除。
 > **任务结束后的动作**：把可复用经验提炼到 `docs/` 或 `skills/recipes/`，

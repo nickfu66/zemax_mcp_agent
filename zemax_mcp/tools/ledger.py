@@ -66,6 +66,25 @@ def _measure(backend, brief: dict) -> dict:
         measured["spot"] = backend.spot()
     except Exception:
         measured["spot"] = {}
+    # EFLY/EFLX 目标需要子组焦距；不测就永远 unknown（acceptance 读 group_first_order）。
+    group: dict[str, float] = {}
+    for target in brief.get("targets") or []:
+        if target.get("kind") != "first_order":
+            continue
+        pair = target.get("surfaces")
+        if not (isinstance(pair, (list, tuple)) and len(pair) == 2):
+            continue
+        reader = getattr(backend, "group_first_order", None)
+        if reader is None:
+            continue
+        key = str(list(pair))
+        try:
+            value = reader(int(pair[0]), int(pair[1]))
+        except Exception:
+            value = None
+        if value is not None:
+            group[key] = value
+    measured["group_first_order"] = group
     return measured
 
 
@@ -112,7 +131,6 @@ def evaluate_round(params: dict) -> dict:
             node["zmx_error"] = str(exc)[:200]
     _append(task, node)
     return ok("evaluate_round", result)
-
 
 @tool(
     "ledger",

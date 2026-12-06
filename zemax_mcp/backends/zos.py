@@ -792,6 +792,44 @@ class ZosBackend:
             except Exception as exc:  # noqa: BLE001
                 raise ToolError("engine_error", f"计算 merit 失败：{exc}") from exc
 
+    def group_first_order(self, start: int, stop: int) -> float | None:
+        """读 [start, stop] 面组的 EFL（EFLX/EFLY 同值），不污染现有 merit。
+
+        临时加一个 EFLY 操作数、算一次、读 value、再删掉。用于验收 EFLY 类子组焦距目标
+        （acceptance 需要 group_first_order，否则永远 unknown）。
+        """
+        with self._lock:
+            mfe = self._require_system().MFE
+            before = int(mfe.NumberOfOperands)
+            try:
+                op = mfe.AddOperand()
+                op.ChangeType(self.resolve_enum("MeritOperandType", "EFLY"))
+                op.Target = 0.0
+                op.Weight = 1.0
+                columns = self._enum_type("MeritColumn")
+                for param, value in ((1, start), (2, stop)):
+                    cell = op.GetOperandCell(getattr(columns, f"Param{param}"))
+                    # 面号单元格是整数型，DoubleValue 会报 "Expected Double, got Integer"
+                    try:
+                        cell.IntegerValue = int(value)
+                    except Exception:
+                        cell.DoubleValue = float(value)
+                mfe.CalculateMeritFunction()
+                return _finite(op.Value)
+            except ToolError:
+                raise
+            except Exception as exc:  # noqa: BLE001
+                raise ToolError("engine_error", f"读子组 EFL 失败：{exc}") from exc
+            finally:
+                # 无论成败都删掉临时行，避免污染评价函数。
+                for index in (int(mfe.NumberOfOperands), int(mfe.NumberOfOperands) - 1):
+                    if int(mfe.NumberOfOperands) == before:
+                        break
+                    try:
+                        mfe.RemoveOperandAt(index)
+                    except Exception:
+                        continue
+
     def add_operand(self, operand: str, *, target: float = 0.0, weight: float = 1.0,
                     cells: dict | None = None) -> dict:
         with self._lock:

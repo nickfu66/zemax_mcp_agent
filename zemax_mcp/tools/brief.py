@@ -111,12 +111,17 @@ def brief_status(params: dict) -> dict:
 
 @tool(
     "revise_brief",
-    "修订 brief（口径变更或批准结构改动），产生新版本并记录 reason。"
-    "改 targets/authority 会作废可行性结论。结构改动用 approve_structure 追加。",
+    "修订 brief，产生新版本并记录 reason。三种用途："
+    "(1) 改 targets/authority（口径变更，会作废可行性结论）；"
+    "(2) 批准结构改动：传 structure={kind, surfaces, rationale}，追加进 "
+    "authority.structure 并升版本（这是结构动作在对话里获准后的落点）；"
+    "(3) 只记录理由。",
     schema({
         "task": {"type": "string"},
         "targets": {"type": "array", "items": {"type": "object"}},
         "authority": {"type": "object"},
+        "structure": {"type": "object",
+                      "description": "{kind, surfaces, rationale} 批准一条结构改动"},
         "reason": {"type": "string"},
     }, required=["reason"]),
     tags=("brief", "write"),
@@ -124,10 +129,18 @@ def brief_status(params: dict) -> dict:
 def revise_brief(params: dict) -> dict:
     brief = _current(params.get("task"))
     try:
-        revised = brief_domain.revise(
-            brief, targets=params.get("targets"),
-            authority=params.get("authority"),
-            reason=as_str(params, "reason"))
+        if params.get("structure") is not None:
+            approval = params["structure"]
+            if not isinstance(approval, dict):
+                raise ToolError("tool_param", "structure 必须是 {kind, surfaces, rationale} 对象")
+            revised = brief_domain.add_structure_approval(
+                brief, kind=approval.get("kind"), surfaces=approval.get("surfaces"),
+                rationale=approval.get("rationale") or as_str(params, "reason"))
+        else:
+            revised = brief_domain.revise(
+                brief, targets=params.get("targets"),
+                authority=params.get("authority"),
+                reason=as_str(params, "reason"))
     except brief_domain.BriefError as exc:
         raise ToolError("tool_param", str(exc)) from exc
     _store(revised)

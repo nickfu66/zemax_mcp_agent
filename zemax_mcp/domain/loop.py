@@ -11,10 +11,6 @@ from . import acceptance as acceptance_domain
 from . import ledger as ledger_domain
 
 
-def tier_of(node: dict) -> str:
-    return str(node.get("tier") or "accept")
-
-
 def evaluate_round(brief: dict, measured: dict, *, tier: str,
                    move: dict, nodes: list[dict],
                    diff: dict | None = None) -> dict:

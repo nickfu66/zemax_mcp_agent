@@ -53,10 +53,6 @@ def find(nodes: list[dict], node_id: int) -> dict | None:
     return None
 
 
-def children(nodes: list[dict], node_id: int) -> list[dict]:
-    return [n for n in nodes if int(n.get("parent", -1)) == int(node_id)]
-
-
 def move_class_streak(nodes: list[dict], move_class: str) -> int:
     """从最近一条记录往回数，同一动作类连续无改善的轮数。"""
     streak = 0

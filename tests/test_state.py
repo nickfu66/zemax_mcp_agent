@@ -5,7 +5,7 @@
 """
 from __future__ import annotations
 
-from zemax_mcp.domain.state import capture_state, freeze_solves, restore_state
+from zemax_mcp.domain.state import capture_state, restore_state
 
 
 class RecordingBackend:
@@ -88,25 +88,6 @@ def test_restore_reports_failures_instead_of_raising():
     assert failures and "面33" in failures[0]
 
 
-def test_freeze_solves_pins_all_three_fields():
-    backend = RecordingBackend(_system())
-    freeze_solves(backend, [33])
-    assert sorted(backend.solves) == [(33, "conic", "fixed"), (33, "radius", "fixed"),
-                                      (33, "thickness", "fixed")]
-
-
-def test_freeze_solves_survives_a_failing_field():
-    class HalfBroken(RecordingBackend):
-        def set_solve(self, index, field, kind):
-            if field == "conic":
-                raise RuntimeError("该面没有圆锥")
-            return super().set_solve(index, field, kind)
-
-    backend = HalfBroken(_system())
-    freeze_solves(backend, [33])
-    assert ("radius", "fixed") in [s[1:] for s in backend.solves]
-
-
 def test_capture_includes_asphere_parms_when_backend_supports_them():
     backend = ParmBackend(_system(), {33: {"parm1": 0.0, "parm2": -1.5e-4}})
     state = capture_state(backend, [33])
@@ -124,10 +105,3 @@ def test_restore_writes_parms_back():
     backend.set_surface(33, parm1=9.0, parm2=1e72)
     assert restore_state(backend, state) == []
     assert backend._parms[33] == {"parm1": 0.0, "parm2": -1.5e-4}
-
-
-def test_freeze_solves_with_explicit_parm_fields():
-    backend = RecordingBackend(_system())
-    freeze_solves(backend, [33], fields=("radius", "parm1", "parm2"))
-    assert sorted(backend.solves) == [(33, "parm1", "fixed"), (33, "parm2", "fixed"),
-                                      (33, "radius", "fixed")]
