@@ -8,12 +8,7 @@
 """
 from __future__ import annotations
 
-def _num(value):
-    try:
-        number = float(value)
-    except Exception:
-        return None
-    return number
+from ._num import to_float as _num
 
 
 def _compare(op: str, measured: float, value: float, tolerance: float | None) -> bool:

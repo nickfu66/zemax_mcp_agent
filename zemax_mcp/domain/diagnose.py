@@ -11,9 +11,9 @@
 """
 from __future__ import annotations
 
-import math
 from dataclasses import asdict, dataclass, field
 
+from ._num import to_float as _finite
 from .gates import run_gates
 
 
@@ -39,14 +39,6 @@ class Diagnosis:
 
     def as_dict(self) -> dict:
         return asdict(self)
-
-
-def _finite(value):
-    try:
-        number = float(value)
-    except Exception:
-        return None
-    return number if math.isfinite(number) else None
 
 
 def _sample_curve(backend, *, sampling: int | None, max_frequency: float | None) -> dict:

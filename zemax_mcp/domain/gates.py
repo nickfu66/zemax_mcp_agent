@@ -5,15 +5,7 @@ severity=critical 会阻止 PASS；warning 只提示。
 """
 from __future__ import annotations
 
-import math
-
-
-def _num(value):
-    try:
-        number = float(value)
-    except Exception:
-        return None
-    return number if math.isfinite(number) else None
+from ._num import to_float as _num
 
 
 def _thickness_directions(surfaces: list[dict]) -> dict[int, int]:

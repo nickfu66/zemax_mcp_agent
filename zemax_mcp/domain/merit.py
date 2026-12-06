@@ -9,20 +9,30 @@ merit 能不能算 / 负权重"，还按 ``knowledge/operands.json`` 检查每�
 """
 from __future__ import annotations
 
-import math
-
 from ..knowledge import operand as knowledge_operand
+from ._num import to_float as _num
 
 TRACING_F_NUMBER = 1e4
 MERIT_SENTINEL = 1e8
 
 
-def _num(value):
-    try:
-        number = float(value)
-    except Exception:
-        return None
-    return number if math.isfinite(number) else None
+def measure_context(backend) -> dict:
+    """从后端采集 check_merit 需要的运行上下文。
+
+    这是 check_merit 的**唯一**取数入口：check_merit 工具、optimize/hammer 的 G2 门、
+    apply_merit_recipe 都调它，避免三处各抄一遍同样的 dict（体检项一改就漏）。
+    """
+    return {
+        "variable_count": backend.variable_count(),
+        "merit": backend.merit_value(),
+        "first_order": backend.first_order(),
+    }
+
+
+def run_check(backend) -> dict:
+    """采集上下文并跑一次完整体检（G2 门与 check_merit 工具共用）。"""
+    return check_merit(backend.describe(), backend.list_operands(with_cells=True),
+                       measure_context(backend))
 
 
 def _cell(cells: dict, name: str, header_aliases: tuple[str, ...] = ()) -> float | None:

@@ -122,11 +122,7 @@ def apply_merit_recipe(params: dict) -> dict:
     for item in plan:
         written.append(backend.add_operand(item["operand"], target=item["target"],
                                            weight=item["weight"], cells=item["cells"]))
-    report = merit_domain.check_merit(
-        backend.describe(), backend.list_operands(with_cells=True),
-        {"variable_count": backend.variable_count(),
-         "merit": backend.merit_value(),
-         "first_order": backend.first_order()})
+    report = merit_domain.run_check(backend)
     return ok("apply_merit_recipe", {"recipe": recipe,
                                      "maximin_applied": maximin_applied,
                                      "summary": recipes_domain.summarize(plan),
@@ -135,8 +131,8 @@ def apply_merit_recipe(params: dict) -> dict:
 
 
 def _recipe_path(task: str) -> Path:
-    from ..config import PROJECT_ROOT
-    return PROJECT_ROOT / "cases" / task / "recipes"
+    from ..config import case_dir
+    return case_dir(task, "recipes")
 
 
 @tool(

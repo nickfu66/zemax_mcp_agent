@@ -21,8 +21,8 @@ _ACTIVE: dict[str, dict] = {}
 
 
 def _brief_path(task: str) -> Path:
-    from ..config import PROJECT_ROOT
-    return PROJECT_ROOT / "cases" / task / "brief.json"
+    from ..config import case_dir
+    return case_dir(task, "brief.json")
 
 
 def _store(brief: dict) -> None:

@@ -23,9 +23,8 @@ from .variables import snapshots
 
 
 def _paths(task: str) -> tuple[Path, Path]:
-    from ..config import PROJECT_ROOT
-    base = PROJECT_ROOT / "cases" / task
-    return base / "ledger.jsonl", base / "candidates"
+    from ..config import case_dir
+    return case_dir(task, "ledger.jsonl"), case_dir(task, "candidates")
 
 
 def _read(task: str) -> list[dict]:

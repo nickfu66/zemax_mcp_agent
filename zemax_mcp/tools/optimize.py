@@ -10,13 +10,8 @@ from .registry import schema, tool
 
 
 def _check(backend) -> dict:
-    """跑一次完整体检（与 check_merit 工具同一套逻辑），供 G2 门使用。"""
-    return merit_domain.check_merit(
-        backend.describe(),
-        backend.list_operands(with_cells=True),
-        {"variable_count": backend.variable_count(),
-         "merit": backend.merit_value(),
-         "first_order": backend.first_order()})
+    """跑一次完整体检，供 G2 门使用（与 check_merit 工具同一套逻辑）。"""
+    return merit_domain.run_check(backend)
 
 
 @tool(

@@ -15,15 +15,9 @@ radius / thickness / conic + 非球面 PARM1-8。PARM 通过后端 ``read_parms`
 """
 from __future__ import annotations
 
+from ._num import to_float as _finite
+
 PARM_NAMES = tuple(f"parm{n}" for n in range(1, 9))
-
-
-def _finite(value):
-    try:
-        number = float(value)
-    except Exception:
-        return None
-    return number if number == number and abs(number) != float("inf") else None
 
 
 def _read_parms(backend, index: int) -> dict:

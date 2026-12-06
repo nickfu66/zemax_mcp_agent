@@ -22,13 +22,4 @@ from .registry import schema, tool
     tags=("merit", "readonly"),
 )
 def check_merit(params: dict) -> dict:
-    backend = backend_for(params)
-    description = backend.describe()
-    operands = backend.list_operands(with_cells=True)
-    measured = {
-        "variable_count": backend.variable_count(),
-        "merit": backend.merit_value(),
-        "first_order": backend.first_order(),
-    }
-    report = merit_domain.check_merit(description, operands, measured)
-    return ok("check_merit", report)
+    return ok("check_merit", merit_domain.run_check(backend_for(params)))

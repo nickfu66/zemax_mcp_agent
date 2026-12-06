@@ -16,6 +16,15 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data"
 CANDIDATES_DIR = PROJECT_ROOT / "candidates"
+CASES_DIR = PROJECT_ROOT / "cases"
+
+
+def case_dir(task: str, *parts: str) -> Path:
+    """``cases/<task>/<parts...>`` 的统一拼装点。
+
+    brief / ledger / recipes 都往案例目录写文件；路径规则只在这里定义一次。
+    """
+    return CASES_DIR.joinpath(str(task), *parts)
 
 
 def _load_config() -> dict:
