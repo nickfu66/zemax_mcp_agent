@@ -1,8 +1,8 @@
 # 架构：一个完整的 Zemax 设计优化工作流
 
 > 这份文件回答四个问题：**流程是什么、每步怎么判、有哪些手段、哪些是空的。**
-> 操作数细节见 `docs/merit_function_cookbook.md`，API 坑位见 `docs/zos_api_notes.md`，
-> 阶段方法论见 `docs/campaign.md`，文件边界见 `CONTRIBUTING.md`。
+> 操作数细节见 `docs/merit-operands-guide.md`，API 坑位见 `docs/zos_api_notes.md`，
+> 阶段方法论见 `docs/design-methodology.md`，文件边界见 `CONTRIBUTING.md`。
 > 目标架构（brief / 账本 / 两档回路 / 结构执行器）见
 > `docs/superpowers/specs/2026-12-06-agent-design-loop-architecture.md`，尚未实施。
 
@@ -18,7 +18,7 @@
 | 1 | **确认环境** | `python verify.py`、`list_backends` | 引擎可达、工具契约通过 | 见 `docs/troubleshooting.md` A 段 |
 | 2 | **算物理上限** | `diffraction_limit` | 目标 ≤ 衍射上限 | **停止**，改孔径/波段/目标；硬优化无意义 |
 | 3 | **读结构** | `describe_lens`、`first_order` | F# 不是 10000、面数/视场/波长正常 | F#=10000 → 查玻璃目录（见 §5.1）|
-| 4 | **写判据** | 人工 + `docs/campaign.md` §2 | 每个指标有数值、有口径 | 判据含糊 → 先测基线再定 |
+| 4 | **写判据** | 人工 + `docs/design-methodology.md` §2 | 每个指标有数值、有口径 | 判据含糊 → 先测基线再定 |
 | 5 | **测基线** | `spot`、`mtf`、`wavefront` | 每个视场 `rms_um > 0` | 有 0 → 修结构，不要优化 |
 | 6 | **体检** | `diagnose` | 结构门无 critical、曲线形状已知 | 有 critical → 按 `critical_findings` 修 |
 | 7 | **定变量** | `set_solve`（逐面逐字段）| 只在授权面内，平面不给 conic | 越界 → 结构 diff 会抓出来 |
@@ -64,7 +64,7 @@
 
 ## 3. 优化目标怎么一步步实现
 
-以"全视场 MTF@35 ≥ 0.33"为例，阶段阶梯是**方法论**（`docs/campaign.md` §2），
+以"全视场 MTF@35 ≥ 0.33"为例，阶段阶梯是**方法论**（`docs/design-methodology.md` §2），
 由 agent 逐步推进，不是引擎自动路由：
 
 ```
@@ -199,7 +199,7 @@
 | `templates/case/` + `tools/new_case.py` | 零代码引用；建案例一直是手写的 |
 | `examples/forms/` 10 个 .zmx | 从没用于真实设计；只留 cooke-triplet 给 `verify --live` |
 | `env/`、`config/`、`skills/*/SKILL.md` | 没有任何加载机制，纯装饰 |
-| `docs/{methodology,design_workflow,source_projects}.md` | 与 `campaign.md` 重复，或无人读 |
+| `docs/{methodology,design_workflow,source_projects}.md` | 与 `design-methodology.md` 重复，或无人读 |
 | **2026-12-06**：6 个工具（`restore_checkpoint` `merit_value` `preflight` `set_all_variables` `plan_campaign` `diagnose_lens`）| 前四个与别的工具是同一个后端调用或与授权面冲突；后两个是写死的阶段教条 |
 | **2026-12-06**：`domain/campaign.py`（1013 行）+ `tools/campaign.py` + `skills/recipes/campaign.py` + `tests/test_campaign.py` | 评价函数由领域代码代写，agent 看不见自己被塞了什么；诊断混进了建议 |
 | **2026-12-06**：后端 11 个方法（`wizard` `new` `scale` `prune_merit` `set_all_radii_variable` `set_all_thicknesses_variable` `distortion` `encircled_energy` `relative_illumination` `analyze_raw` 及 wizard 枚举表）| 全仓库零调用者（`grep` 证据）；其中 `wizard`/`prune_merit` 还是 merit 失控的来源 |

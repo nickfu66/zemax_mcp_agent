@@ -1,7 +1,7 @@
 # 阶段化设计方法论
 
 > 这个文件回答一个问题：**给定一个最终目标，每一步该优化什么、该放哪些变量。**
-> 它不写 API 细节（见 `zos_api_notes.md`），不写操作数语义（见 `merit_function_cookbook.md`）。
+> 它不写 API 细节（见 `zos_api_notes.md`），不写操作数语义（见 `merit-operands-guide.md`）。
 >
 > **这里只有方法论，没有引擎。** 曾经把它固化成 `run_campaign` 的那段代码已删除——
 > 评价函数由领域代码代写是 merit 失控的根源。现在阶段由 agent 依据本文件与

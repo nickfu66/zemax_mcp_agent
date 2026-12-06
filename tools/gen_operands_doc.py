@@ -33,7 +33,7 @@ HEADER = (
     "\n"
     "本文件由 `knowledge/operands.json` 生成，是操作数结构化事实的唯一来源。\n"
     "`check_merit` 与 `operand_schema` 读的是同一份数据；两者不会漂移。\n"
-    "手写的方法论与实测故事见 `merit_function_cookbook.md`。\n"
+    "手写的方法论与实测故事见 `merit-operands-guide.md`。\n"
 )
 
 

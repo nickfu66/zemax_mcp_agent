@@ -65,7 +65,7 @@ python -m zemax_mcp.cli call first_order
 # ③ 体检：确认结果可信（四项哨兵）
 python -m zemax_mcp.cli call diagnose --args '{"freq_target":35,"freq_stretch":40}'
 
-# ④ 分级优化：评价函数逐项自己加（阶段顺序见 docs/campaign.md）
+# ④ 分级优化：评价函数逐项自己加（阶段顺序见 docs/design-methodology.md）
 python -m zemax_mcp.cli call clear_merit
 python -m zemax_mcp.cli call add_operand --args '{"operand":"RSCE","target":0,"weight":1}'
 python -m zemax_mcp.cli call set_solve --args '{"index":33,"field":"radius","kind":"variable"}'

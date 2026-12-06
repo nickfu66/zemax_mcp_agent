@@ -43,7 +43,7 @@ python -m zemax_mcp.cli list           # 列出全部工具
 真机需要：Windows + OpticStudio + pythonnet，并且**在完整权限终端**里运行
 （受限沙箱会拦 pythonnet，见 `docs/troubleshooting.md` A1）。
 
-完整步骤见 `ARCHITECTURE.md` §1，方法论见 `docs/campaign.md`。
+完整步骤见 `ARCHITECTURE.md` §1，方法论见 `docs/design-methodology.md`。
 
 ## 目录地图
 
@@ -87,7 +87,7 @@ python -m zemax_mcp.cli list           # 列出全部工具
 2. **点列 RMS = 0 不是像质完美**，是没有光线到达像面。此时任何 merit 都不可信。
 3. **F/# = 10000 不是系统太慢**，是追迹完全没跑起来（多半是玻璃目录缺失）。
 
-完整清单：`skills/gotchas.md`、`docs/troubleshooting.md`。
+完整清单：`skills/pitfalls.md`、`docs/troubleshooting.md`。
 
 ## 发布前卫生检查
 
