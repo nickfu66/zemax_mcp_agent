@@ -1,5 +1,18 @@
 # 变更记录
 
+## 3.9.0 — 2026-12-06（P5 收尾：docs 生成器）
+
+### 新增
+
+- `tools/gen_operands_doc.py`：从 `knowledge/operands.json` 生成 `docs/operands_reference.md`（操作数参数/推荐权重/失效条件/坑）。`--check` 模式供 CI 用，不同步即失败。
+- `tests/test_knowledge.py::test_generated_reference_is_in_sync`：改知识不重新生成文档，测试就挂。
+- CI 新增 "Docs in sync" 步骤。
+
+### 说明
+
+- 操作数结构化事实现在只有一个来源（`knowledge/operands.json`），`check_merit`、`operand_schema`、生成文档都读它——消灭 spec D11 的"同一事实多个版本"。
+- `merit_function_cookbook.md` 保留方法论与实测故事，结构化参数交给生成文档。
+
 ## 3.8.0 — 2026-12-06（补齐 P4 缺口：改面型 + 截断法）
 
 ### 新增

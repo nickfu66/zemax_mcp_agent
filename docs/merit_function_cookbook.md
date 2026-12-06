@@ -2,6 +2,9 @@
 
 > 只写**本项目实测过、或语义确定**的操作数。参数含义以运行时表头为准：
 > `operand_schema("MTFT")` 返回本机这一版 Zemax 的真实列名，**不要凭记忆写列号**。
+>
+> 结构化的操作数事实（参数、推荐权重、失效条件、坑）由 `knowledge/operands.json`
+> 生成到 [`operands_reference.md`](operands_reference.md)；本手册保留方法论与实测故事。
 
 ## 0. 先记住三件事
 

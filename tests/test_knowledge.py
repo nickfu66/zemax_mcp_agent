@@ -31,3 +31,24 @@ def test_mtft_documents_zero_target_trap():
     entry = operand("MTFT")
     traps = [c for c in entry["failure_conditions"] if "target" in c["when"]]
     assert traps, "MTFT 必须记录 target=0 的坑"
+
+
+def test_generated_reference_is_in_sync():
+    """docs/operands_reference.md 必须与 knowledge/operands.json 同步。
+
+    这是防"同一事实多个版本"的机械保证：改了知识不重新生成文档，测试就挂。
+    """
+    import importlib.util
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    spec = importlib.util.spec_from_file_location(
+        "gen_operands_doc", root / "tools" / "gen_operands_doc.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    expected = module.generate()
+    actual = module.OUTPUT.read_text(encoding="utf-8")
+    assert actual == expected, (
+        "docs/operands_reference.md 与知识源不同步；运行 "
+        "python tools/gen_operands_doc.py 重新生成")
+

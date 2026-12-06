@@ -37,7 +37,8 @@
 | 文件 | 放什么 | 不放什么 |
 |---|---|---|
 | `campaign.md` | **阶段化设计方法论**：阶段目标怎么反推、诊断字段含义、验收口径为什么单调、曲线非单调说明什么 | 操作数参数；API 行为 |
-| `merit_function_cookbook.md` | **操作数手册**：用途、关键参数、易错点、实测口径 | 完整配方；案例结论 |
+| `merit_function_cookbook.md` | **操作数手册**：方法论、易错点、实测口径 | 完整配方；案例结论；结构化参数（在生成文档里）|
+| `operands_reference.md` | **操作数参考（自动生成）**：参数、推荐权重、失效条件、坑 | 手改（由 `tools/gen_operands_doc.py` 从 `knowledge/operands.json` 生成）|
 | `zos_api_notes.md` | **ZOS-API 实测笔记**：本机真实行为、坑位、版本差异 | 设计方法；操作数语义 |
 | `troubleshooting.md` | **排障**：症状 → 先查什么 → 怎么修 | 正常流程说明 |
 | `verification.md` | **验收**：三层证据、假成功识别、交付检查表 | 怎么优化 |
@@ -108,7 +109,7 @@
 ├─ 一条可复用到别的镜头的经验 ────→ docs/ 或 skills/gotchas.md
 ├─ 一段能跑的代码 ─────────────────→ skills/recipes/（要能脱离案例运行）
 ├─ 本机 API 的特殊行为 ────────────→ docs/zos_api_notes.md
-├─ 一个操作数的用法/坑 ────────────→ docs/merit_function_cookbook.md
+├─ 一个操作数的用法/坑 ────────────→ zemax_mcp/knowledge/operands.json（再 gen_operands_doc）
 ├─ 工作流/阶段/判据 ──────────────→ ARCHITECTURE.md 或 docs/campaign.md
 ├─ 一次架构选择 ──────────────────→ docs/adr/NNNN-*.md
 └─ 改了行为/修了 bug ─────────────→ CHANGELOG.md（必须）+ 相关文档
@@ -132,5 +133,6 @@ python tools/check_public.py   # 发布卫生
 - [ ] 没有在多处重复同一段正文
 - [ ] 改了行为 → 已更新 `CHANGELOG.md`
 - [ ] 改了 API 行为 → 已同步 `docs/zos_api_notes.md` 与 `skills/gotchas.md`
+- [ ] 改了 `knowledge/operands.json` → 已跑 `python tools/gen_operands_doc.py`
 - [ ] 加了 vendor 文件 → 已更新 `vendor/README.md` 与 `PROVENANCE.md`
 - [ ] 删了工具/文件 → 已同步 `README.md`、`ARCHITECTURE.md`、`skills/recipes/README.md`
