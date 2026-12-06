@@ -534,7 +534,7 @@ zemax_mcp_agent/
 | P1 | ✅ 已完成（2026-12-06） | `knowledge/operands.json` 最小集（9 个操作数）；`check_merit`（吸收 `preflight`）；`set_variables`（面区间 × 字段 × 含 `parm1..8`）；`capture_state`/`restore_state`（含 PARM）；G2/G3 门集中在 `tools/_gate.py` | 一天；直接堵住 D3 主因，并补上 §6.4 的表达力缺口 |
 | P2 | ✅ 已完成（2026-12-06） | `domain/brief.py` `domain/feasibility.py` `domain/acceptance.py`；5 个 brief 工具（draft/check/status/revise/feasibility）；`mtf`/`first_order` 加 brief 对照；G1 | 判据是所有判定的唯一真相，必须先有 |
 | P3 | ✅ 已完成（2026-12-06） | `domain/ledger.py` `domain/loop.py`；`ledger` `rollback` `resume` `evaluate_round`；`diagnose` 加动作类耗尽；`sanity_check` 加系数 sanity；G5–G9 | 结构改动需要回滚与验收门兜底 |
-| P4 | 结构执行器 + diff 重写 | `domain/moves.py` `domain/diff.py`；7 个结构工具 + `scan_start`；后端补截断/接回/面型/非球面系数/玻璃查询/扫描 | 提案需要可执行的去处 |
+| P4 | ✅ 部分完成（2026-12-06） | `domain/moves.py` `domain/diff.py`；`glass_query` `list_catalogs` `replace_glass` `insert_element` `remove_element` `diff_prescription`。**未做**：`set_surface_type`（本机 ChangeType 签名不匹配）、`isolate_group`/`splice_back`（截断法）、`scan_start` | 提案需要可执行的去处 |
 | P5 | merit 配方对象化 + 知识全量 + docs 生成 | `domain/recipes.py`（吸收 `staged_optimize.py` 的 maximin）；4 个配方工具；`knowledge/` 全量；`docs/` 生成器 | 消灭"同一事实四个版本" |
 | P6 | campaign 拆解 + recipes 归并 + 硬规则落地 | 删 `domain/campaign.py` 的 plan/route/decide/build_merit/apply_variables/run；`skills/recipes/` 清空到只留 README；`CONTRIBUTING.md` 加"禁止 `be.system`"硬规则与 `knowledge/`、`cases/_模板/brief.yaml` 边界 | 最后做：前五层稳了才知道该保留什么 |
 

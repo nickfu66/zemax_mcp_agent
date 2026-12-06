@@ -11,6 +11,8 @@ from . import variables  # noqa: F401,E402
 from . import measure  # noqa: F401,E402
 from . import optimize  # noqa: F401,E402
 from . import ledger  # noqa: F401,E402
+from . import structure  # noqa: F401,E402
+from . import diff  # noqa: F401,E402
 from . import diagnose  # noqa: F401,E402
 
 __all__ = ["TOOLS", "dispatch", "listing", "schema", "tool"]

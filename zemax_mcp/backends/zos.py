@@ -752,6 +752,41 @@ class ZosBackend:
                 raise ToolError("engine_error", "玻璃目录全部加载失败", failed=failed)
             return {"added": added, "failed": failed}
 
+    def material_catalogs(self) -> dict:
+        """读已加载/可加载的玻璃目录。"""
+        with self._lock:
+            catalogs = self._require_system().SystemData.MaterialCatalogs
+            in_use, available = [], []
+            try:
+                in_use = [str(x) for x in catalogs.GetCatalogsInUse()]
+            except Exception:
+                pass
+            try:
+                available = [str(x) for x in catalogs.GetAvailableCatalogs()]
+            except Exception:
+                pass
+            return {"in_use": in_use, "available": available}
+
+    def glass_query(self, name: str) -> dict:
+        """查一个玻璃牌号在本机目录里的 nd / vd。目录缺失时返回 found=false。"""
+        with self._lock:
+            system = self._require_system()
+            material = None
+            try:
+                material = system.SystemData.Materials.GetMaterial(str(name))
+            except Exception:
+                material = None
+            if material is None:
+                return {"name": name, "found": False,
+                        "note": "材料不在已加载目录里；先 add_material_catalogs。"}
+            data = {"name": name, "found": True}
+            for attr in ("Nd", "Vd", "AbbeNumber", "Index"):
+                try:
+                    data[attr] = _finite(getattr(material, attr))
+                except Exception:
+                    continue
+            return data
+
     def list_operands(self, *, with_cells: bool = False) -> dict:
         with self._lock:
             mfe = self._require_system().MFE

@@ -105,6 +105,18 @@ class FakeBackend:
     def set_stop(self, index: int) -> dict:
         return {"stop_surface": index}
 
+    def insert_surface(self, index: int) -> dict:
+        return {"inserted_at": index, "number_of_surfaces": 6}
+
+    def remove_surface(self, index: int) -> dict:
+        return {"removed": index, "number_of_surfaces": 4}
+
+    def material_catalogs(self) -> dict:
+        return {"in_use": ["SCHOTT"], "available": ["SCHOTT", "CDGM"]}
+
+    def glass_query(self, name: str) -> dict:
+        return {"name": name, "found": True, "Nd": 1.5168, "Vd": 64.17}
+
     def variable_count(self) -> int:
         return 6
 
@@ -182,6 +194,9 @@ class FakeBackend:
         return {"rms": 0.1, "pv": 0.5, "unit": "waves", "value_basis": "ESTIMATE"}
 
 
+_PATHS: dict[str, str] = {}
+
+
 @pytest.fixture(autouse=True)
 def fake_backend_only(monkeypatch, tmp_path):
     """只留假后端，避免测试去连真实 OpticStudio。"""
@@ -209,13 +224,29 @@ def fake_backend_only(monkeypatch, tmp_path):
         "brief_version": 1, "measured": {}, "verdict": "accepted",
         "accepted": True, "best": True, "zmx": str(snapshot),
     }) + "\n", encoding="utf-8")
+
+    # diff_prescription 需要两个真实 .zmx 文件；生成最小的 UTF-8 文本对。
+    before = tmp_path / "before.zmx"
+    after = tmp_path / "after.zmx"
+    body = "VERS 1\nSURF 0\n  TYPE STANDARD\nSURF 1\n  TYPE STANDARD\n  CURV {c}\n"
+    before.write_text(body.format(c="0.05"), encoding="utf-8")
+    after.write_text(body.format(c="0.05"), encoding="utf-8")
+    _PATHS.update(before=str(before), after=str(after))
     # optimize/hammer 受 G1 门约束：预置一份已过可行性的 brief。
     feasible = {
         "version": 1, "task": "fake",
         "targets": [{"id": "mtf", "kind": "image_quality", "metric": "MTF",
                      "frequency_lp_mm": 35, "field": "worst", "direction": "both",
                      "op": ">=", "value": 0.3}],
-        "authority": {"continuous": [1, 2, 3], "structure": []},
+        "authority": {"continuous": [1, 2, 3],
+                      "structure": [
+                          {"kind": "glass_change", "surfaces": [2],
+                           "approved_at": "2026-12-06T00:00:00", "rationale": "test"},
+                          {"kind": "element_add", "surfaces": [2],
+                           "approved_at": "2026-12-06T00:00:00", "rationale": "test"},
+                          {"kind": "element_remove", "surfaces": [2],
+                           "approved_at": "2026-12-06T00:00:00", "rationale": "test"},
+                      ]},
         "feasibility": {"checked": True, "feasible": True, "notes": ""},
         "history": [{"version": 1, "at": "2026-12-06T00:00:00", "reason": "test"}],
     }
@@ -273,6 +304,13 @@ ARGS: dict[str, dict] = {
     "ledger": {"task": "fake"},
     "rollback": {"task": "fake", "node": 1},
     "resume": {"task": "fake"},
+    "glass_query": {"name": "N-BK7"},
+    "list_catalogs": {},
+    "replace_glass": {"index": 2, "material": "N-SF6", "task": "fake"},
+    "insert_element": {"index": 2, "thickness": 2.5, "material": "N-BK7",
+                       "index_of_refraction": 1.589, "task": "fake"},
+    "remove_element": {"index": 2, "task": "fake"},
+    "diff_prescription": {"before": "@before", "after": "@after", "allowed": [1, 2]},
     "add_operand": {"operand": "MTFT", "target": 0.35, "weight": 4.0,
                     "cells": {"Param1": 1, "Param2": 0, "Param3": 1, "Param4": 35.0}},
     "remove_operand": {"index": 1},
@@ -326,7 +364,9 @@ def test_tool_succeeds_against_conforming_backend(name):
 
     只断言信封层：优化结论（verdict）在 result 里，不在这里判。
     """
-    env = dispatch(name, {**ARGS[name], "backend": "fake"})
+    args = {k: (_PATHS.get(v[1:], v) if isinstance(v, str) and v.startswith("@") else v)
+            for k, v in ARGS[name].items()}
+    env = dispatch(name, {**args, "backend": "fake"})
     assert env["ok"], (
         f"{name} 失败：family={env.get('error_family')} error={env.get('error')} "
         f"| {env.get('details', {}).get('traceback', '')}"

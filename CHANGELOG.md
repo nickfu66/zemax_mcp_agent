@@ -1,5 +1,25 @@
 # 变更记录
 
+## 3.5.0 — 2026-12-06（P4：结构执行器 + 处方 diff）
+
+### 新增
+
+| 工具 | 作用 |
+|---|---|
+| `glass_query` `list_catalogs` | 查玻璃 nd/vd、列目录 |
+| `replace_glass` | 换玻璃；G3 结构门（须先批准） |
+| `insert_element` `remove_element` | 加/删片；G3 结构门；插片按 t/n 补偿空气间隔 |
+| `diff_prescription` | 按面身份比对两个 .zmx 的语义字段，证明"只改了授权面" |
+
+- `domain/moves.py`：结构动作授权（未批准即拒绝 + 返回提案）+ 插片补偿；不提供预先授权口子。
+- `domain/diff.py`：从 recipe 移植并修 bug（CONI 可见、重复键逐条比）。
+
+### 说明
+
+- 改面型（`set_surface_type`）暂不提供：本机 ZOS-API 的 `ChangeType` 签名不匹配，需要时改 .zmx 再 load。
+
+工具 42 → 48 个。
+
 ## 3.4.0 — 2026-12-06（P3：账本 + 两档回路 + 独立验收）
 
 ### 新增

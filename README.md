@@ -26,7 +26,7 @@
 | 项 | 证据 |
 |---|---|
 | ZOS-API 可用 | 本机 OpticStudio 18.9.0.0（2024 R1），真实读写/优化/分析 |
-| 工具契约 | `python -m zemax_mcp --selftest` 通过（42 个工具）|
+| 工具契约 | `python -m zemax_mcp --selftest` 通过（48 个工具）|
 | 离线测试 | `python -m pytest tests -q` 全部通过（真机测试默认跳过）|
 | 真机端到端 | 42 面折转系统：加载、读写、DLS 优化、MTF/点列/波前全通 |
 | 结构约束 | `skills/recipes/diff_prescription.py` 机械证明"只改了授权的面" |
@@ -61,7 +61,7 @@ python -m zemax_mcp.cli list           # 列出全部工具
 | `tests/` | 离线单测 + 真机测试（`-m live`）|
 | `tools/` | 发布前卫生检查 |
 
-## 工具一览（共 42 个）
+## 工具一览（共 48 个）
 
 | 分组 | 工具 |
 |---|---|
@@ -73,6 +73,8 @@ python -m zemax_mcp.cli list           # 列出全部工具
 | 测量 | `spot` `mtf` `mtf_curve` `wavefront` `diffraction_limit` |
 | 优化 | `optimize` `hammer` `quick_focus` |
 | 验收/账本 | `evaluate_round`（G5–G9）`ledger` `rollback` `resume` |
+| 结构动作 | `glass_query` `list_catalogs` `replace_glass` `insert_element` `remove_element` |
+| 结构验证 | `diff_prescription` |
 | 诊断 | `diagnose` |
 
 `python -m zemax_mcp.cli describe <tool>` 查看单个工具的参数与拒绝条件。
