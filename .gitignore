@@ -1,0 +1,35 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
+
+# ---- 本地运行产物（不入库）----
+candidates/*
+!candidates/.gitkeep
+*.ZDA
+*_HAMMER.ZMX
+*.log
+data/config.json
+.runtime/
+
+# ---- 具体设计任务（案例）默认不入库 ----
+# 案例目录里通常含客户图纸/处方，属于私有数据。
+# 保留 README 与模板；单个案例要不要公开由你决定，公开时用 git add -f。
+cases/*
+!cases/README.md
+!cases/_模板/
+!cases/_模板/**
+
+# ---- IDE / OS ----
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# ---- 临时试验目录 ----
+_scratch/

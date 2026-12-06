@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.zmx text eol=crlf
+*.ZMX text eol=crlf
+*.zmf text eol=crlf
+*.agf text eol=crlf
+*.png binary
+*.jpg binary
+*.pdf binary

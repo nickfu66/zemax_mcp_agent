@@ -1,0 +1,302 @@
+"""工具契约测试：每个工具对实现同一协议的后端执行一次，不允许 internal 错误。
+
+为什么需要它
+------------
+``--selftest`` 只校验 schema 形状，四个冒烟工具都不碰后端，所以"工具传的参数类型
+和后端签名不一致"这类 bug 能一直通过自检（实测 ``set_fields`` / ``set_wavelengths``
+传 dict 给 ``float()``；``list_backends`` 对 dataclass 调 ``.get()``）。
+
+本测试用假后端把全部工具真实执行一遍，要求每个工具都返回 ``ok``；另外对几个
+"信封成功但结果是错的"的工具单独断言结果内容——``list_backends`` 曾经对
+``Capabilities`` 调 ``.get()``，异常被吞掉后返回 ``available=false``，
+信封层面完全看不出问题。
+"""
+from __future__ import annotations
+
+import pytest
+
+from zemax_mcp import dispatch
+from zemax_mcp.backends import REGISTRY
+from zemax_mcp.backends.base import Capabilities
+
+
+def _surfaces() -> list[dict]:
+    def surf(index, **kw):
+        base = {"index": index, "type": "Standard", "radius": None, "thickness": None,
+                "material": "", "conic": 0.0, "semi_diameter": 10.0, "comment": "",
+                "coating": "", "is_stop": False, "is_object": False, "is_image": False,
+                "radius_solve": "Fixed", "thickness_solve": "Fixed", "conic_solve": "Fixed"}
+        base.update(kw)
+        return base
+
+    return [
+        surf(0, is_object=True),
+        surf(1, radius=40.0, thickness=5.0, is_stop=True),
+        surf(2, radius=-40.0, thickness=5.0, material="N-BK7"),
+        surf(3, radius=200.0, thickness=40.0),
+        surf(4, is_image=True, semi_diameter=8.0),
+    ]
+
+
+class FakeBackend:
+    """实现工具层用到的全部后端方法，签名与 ZosBackend 一致。"""
+
+    name = "fake"
+
+    def open(self) -> "FakeBackend":
+        return self
+
+    def close(self) -> None:
+        return None
+
+    def capabilities(self) -> Capabilities:
+        return Capabilities(name="fake", engine="fake", requires_license=False)
+
+    # 会话
+    def load(self, path: str) -> dict:
+        return {"path": path, "number_of_surfaces": 5}
+
+    def save(self, path: str) -> dict:
+        return {"path": path, "bytes": 2048}
+
+    def checkpoint(self, label: str, directory: str | None = None) -> str:
+        return f"{label}.zmx"
+
+    def describe(self) -> dict:
+        return {
+            "path": "fake.zmx", "system_name": "fake", "number_of_surfaces": 5,
+            "stop_surface": 1, "surface_count_glass": 1, "surfaces": _surfaces(),
+            "fields": [{"index": i, "x": 0.0, "y": float(10 * i), "weight": 1.0}
+                       for i in range(3)],
+            "field_type": "Angle",
+            "wavelengths": [{"index": i, "wavelength_um": w, "weight": 1.0,
+                             "primary": i == 0}
+                            for i, w in enumerate((0.486, 0.546, 0.656))],
+            "aperture": {"type": "EntrancePupilDiameter", "value": 10.0},
+            "value_basis": "MODEL",
+        }
+
+    def first_order(self) -> dict:
+        return {"effective_focal_length_mm": 50.0, "f_number": 4.0,
+                "back_focal_length_mm": 40.0, "value_basis": "MODEL"}
+
+    def enum_members(self, enum_name: str) -> list[str]:
+        return ["Standard", "EvenAsphere"]
+
+    # 编辑
+    def set_surface(self, index: int, **fields) -> dict:
+        return {"index": index, "written": dict(fields)}
+
+    def set_solve(self, index: int, field: str, kind: str = "variable") -> dict:
+        return {"index": index, "field": field, "solve": kind}
+
+    def set_aperture(self, aperture_type: str, value: float) -> dict:
+        return {"type": aperture_type, "value": float(value)}
+
+    def set_fields(self, values, field_type: str = "angle", weights=None) -> dict:
+        return {"fields": [float(v) for v in values], "field_type": field_type}
+
+    def set_wavelengths(self, values, weights=None) -> dict:
+        return {"wavelengths": [float(v) for v in values]}
+
+    def set_stop(self, index: int) -> dict:
+        return {"stop_surface": index}
+
+    def variable_count(self) -> int:
+        return 6
+
+    # 评价函数
+    def clear_merit(self) -> dict:
+        return {"operands": 0}
+
+    def merit_value(self) -> float:
+        return 0.12
+
+    def add_operand(self, operand: str, *, target: float = 0.0, weight: float = 1.0,
+                    cells: dict | None = None) -> dict:
+        return {"operand": operand, "target": target, "weight": weight, "value": 0.0,
+                "cells": dict(cells or {}), "headers": {}, "index": 0}
+
+    def remove_operand(self, index: int) -> dict:
+        return {"removed": index}
+
+    def list_operands(self, *, with_cells: bool = False) -> dict:
+        return {"count": 0, "operands": []}
+
+    def operand_schema(self, operand: str) -> dict:
+        return {"operand": operand, "cells": {"Param1": "Wave"}}
+
+    def add_material_catalogs(self, names) -> dict:
+        return {"added": list(names)}
+
+    # 优化
+    def preflight(self) -> dict:
+        return {"ready": True, "issues": [], "variables": 6, "operands": 3, "merit": 0.12}
+
+    def optimize(self, *, algorithm: str = "DampedLeastSquares",
+                 cycles: str = "Fixed_10_Cycles", timeout_s: int = 120) -> dict:
+        return {"verdict": "improved", "merit_before": 0.2, "merit_after": 0.12,
+                "status": "ok", "succeeded": True, "algorithm": algorithm,
+                "cycles": cycles, "value_basis": "MODEL"}
+
+    def hammer(self, *, timeout_s: int = 300) -> dict:
+        return {"verdict": "improved", "merit_before": 0.2, "merit_after": 0.12,
+                "status": "ok", "succeeded": True}
+
+    def quick_focus(self) -> dict:
+        return {"ok": True, "before": {"back_focal_length_mm": 40.0},
+                "after": {"back_focal_length_mm": 40.5}}
+
+    # 测量
+    def spot(self) -> dict:
+        return {"per_field": [{"field_index": i, "rms_um": 5.0 + i,
+                               "per_wave": [{"wave_index": None, "rms_um": 5.0 + i}]}
+                              for i in range(3)],
+                "max_rms_um": 7.0, "unit": "um", "composite_wavelengths": True,
+                "value_basis": "MODEL"}
+
+    def mtf(self, frequency: float = 50.0) -> dict:
+        return {"frequency_lp_per_mm": frequency,
+                "per_field": [{"field_index": i, "tangential": 0.5, "sagittal": 0.5}
+                              for i in range(3)],
+                "min_mtf": 0.5, "value_basis": "MODEL"}
+
+    def mtf_curve(self, *, sampling: int | None = None,
+                  max_frequency: float | None = None) -> dict:
+        freqs = [0.0, 10.0, 20.0, 30.0, 40.0, 50.0]
+        values = [1.0, 0.9, 0.8, 0.7, 0.6, 0.5]
+        return {"per_field": [{"field_index": i, "frequencies": freqs,
+                               "tangential": values, "sagittal": values}
+                              for i in range(3)],
+                "applied": {"sampling": sampling, "max_frequency": max_frequency},
+                "value_basis": "MODEL"}
+
+    def wavefront(self) -> dict:
+        return {"rms": 0.1, "pv": 0.5, "unit": "waves", "value_basis": "ESTIMATE"}
+
+
+@pytest.fixture(autouse=True)
+def fake_backend_only(monkeypatch):
+    """只留假后端，避免测试去连真实 OpticStudio。"""
+    monkeypatch.setattr(REGISTRY, "_factories", {"fake": FakeBackend})
+    monkeypatch.setattr(REGISTRY, "_instances", {})
+    monkeypatch.setattr(REGISTRY, "_default", "fake")
+
+
+ARGS: dict[str, dict] = {
+    "list_backends": {},
+    "load_design": {"path": "x.zmx"},
+    "save_design": {"path": "out.zmx"},
+    "describe_lens": {},
+    "first_order": {},
+    "checkpoint": {"label": "c1"},
+    "list_enum_members": {"enum_name": "SurfaceType"},
+    "describe_tool": {"tool": "diagnose"},
+    "set_surface": {"index": 2, "fields": {"radius": -40.0}},
+    "set_solve": {"index": 2, "field": "radius", "kind": "variable"},
+    "set_aperture": {"type": "EntrancePupilDiameter", "value": 10.0},
+    "set_fields": {"fields": [{"x": 0, "y": 0, "weight": 1},
+                              {"x": 0, "y": 10, "weight": 1},
+                              {"x": 0, "y": 20, "weight": 2}]},
+    "set_wavelengths": {"wavelengths": [{"wavelength_um": 0.486, "weight": 1, "primary": False},
+                                        {"wavelength_um": 0.546, "weight": 1, "primary": True},
+                                        {"wavelength_um": 0.656, "weight": 1, "primary": False}]},
+    "set_stop": {"index": 1},
+    "spot": {},
+    "mtf": {"frequency": 35},
+    "mtf_curve": {"sampling": 64, "max_frequency": 50},
+    "wavefront": {},
+    "diffraction_limit": {"f_number": 4.0, "frequency": 50},
+    "optimize": {"algorithm": "DampedLeastSquares", "cycles": "Fixed_10_Cycles",
+                 "timeout_s": 60},
+    "hammer": {"timeout_s": 60},
+    "quick_focus": {},
+    "diagnose": {"freq_target": 35, "freq_stretch": 40},
+    "clear_merit": {},
+    "add_operand": {"operand": "MTFT", "target": 0.35, "weight": 4.0,
+                    "cells": {"Param1": 1, "Param2": 0, "Param3": 1, "Param4": 35.0}},
+    "remove_operand": {"index": 1},
+    "list_operands": {"with_cells": True},
+    "operand_schema": {"operand": "MTFT"},
+    "add_material_catalogs": {"catalogs": ["SCHOTT"]},
+}
+
+
+def test_every_tool_has_contract_args():
+    from zemax_mcp import TOOLS
+
+    missing = sorted(set(TOOLS) - set(ARGS))
+    assert not missing, f"新增工具没有契约参数：{missing}"
+
+
+def test_args_have_no_stale_entries():
+    """ARGS 里的每个名字都必须是真实工具——删了工具就要同步删参数，否则会误报通过。"""
+    from zemax_mcp import TOOLS
+
+    stale = sorted(set(ARGS) - set(TOOLS))
+    assert not stale, f"ARGS 里有已删除的工具：{stale}"
+
+
+REMOVED_TOOLS = (
+    "restore_checkpoint",  # 与 load_design 同一个后端调用
+    "merit_value",         # optimize 的 preflight 已返回 merit
+    "preflight",           # 被 check_merit 吸收
+    "set_all_variables",   # 全开，与授权面冲突
+    "plan_campaign",       # 写死的阶段教条
+    "run_campaign",        # 评价函数藏在领域代码里，是 merit 失控的发生地
+    "diagnose_lens",       # 重写为 diagnose
+)
+
+
+@pytest.mark.parametrize("name", REMOVED_TOOLS)
+def test_removed_tools_are_gone(name):
+    """删掉的工具必须真的不在注册表里，且 dispatch 报未知工具而不是别的错。"""
+    from zemax_mcp import TOOLS
+
+    assert name not in TOOLS, f"{name} 应该已删除"
+    env = dispatch(name, {})
+    assert not env["ok"], env
+    assert env["error_family"] == "tool_param", env
+    assert "未知工具" in env["error"], env
+
+
+@pytest.mark.parametrize("name", sorted(ARGS))
+def test_tool_succeeds_against_conforming_backend(name):
+    """后端实现了协议、参数合法时，每个工具都必须成功。
+
+    只断言信封层：优化结论（verdict）在 result 里，不在这里判。
+    """
+    env = dispatch(name, {**ARGS[name], "backend": "fake"})
+    assert env["ok"], (
+        f"{name} 失败：family={env.get('error_family')} error={env.get('error')} "
+        f"| {env.get('details', {}).get('traceback', '')}"
+    )
+
+
+def test_list_backends_reports_reachable_backend_as_available():
+    """假后端能 open()，就必须报 available=true——不能靠吞异常给出"不可用"。"""
+    env = dispatch("list_backends", {})
+    assert env["ok"], env
+    entry = env["result"]["backends"][0]
+    assert entry["available"] is True, entry
+    assert "error" not in entry, entry
+    assert entry["capabilities"]["engine"] == "fake", entry
+
+
+def test_set_fields_sends_floats_to_backend():
+    env = dispatch("set_fields", {**ARGS["set_fields"], "backend": "fake"})
+    assert env["ok"], env
+    assert env["result"]["fields"] == [0.0, 10.0, 20.0], env["result"]
+
+
+def test_set_fields_rejects_x_field_instead_of_dropping_it():
+    env = dispatch("set_fields", {"fields": [{"x": 5, "y": 10}], "backend": "fake"})
+    assert not env["ok"]
+    assert env["error_family"] == "tool_param", env
+
+
+def test_set_wavelengths_sends_floats_and_warns_on_primary():
+    env = dispatch("set_wavelengths", {**ARGS["set_wavelengths"], "backend": "fake"})
+    assert env["ok"], env
+    assert env["result"]["wavelengths"] == [0.486, 0.546, 0.656], env["result"]
+    assert env["result"].get("warnings"), "primary 不生效必须明确告知，不能静默丢弃"

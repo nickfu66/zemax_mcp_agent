@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zemax-mcp-agent"
+version = "1.0.0"
+description = "Agent toolkit for Zemax OpticStudio: spec-driven lens design, optimization and independent review over ZOS-API (MCP / CLI / Python)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "zemax_mcp_agent contributors" }]
+keywords = ["zemax", "opticstudio", "zos-api", "mcp", "optical-design", "lens-design", "agent", "llm"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: Microsoft :: Windows",
+  "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = []
+
+[project.optional-dependencies]
+mcp = ["mcp>=1.0"]
+windows = ["pythonnet>=3.0"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+zemax-mcp = "zemax_mcp.server:main"
+zemax-mcp-cli = "zemax_mcp.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["zemax_mcp*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "live: 需要本机 OpticStudio + pythonnet 的真实测试（默认跳过，设 ZEMAX_LIVE=1 打开）",
+]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"

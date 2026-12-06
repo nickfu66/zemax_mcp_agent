@@ -1,0 +1,5 @@
+# 运行时：主链只用标准库；接真机才需要 pythonnet（Windows）。
+# MCP 接入用官方 SDK；不装也能跑内置 JSON-RPC fallback。
+pythonnet>=3.0 ; sys_platform == "win32"
+mcp>=1.0
+pytest>=8.0
