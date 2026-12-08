@@ -51,6 +51,7 @@ python -m zemax_mcp.cli list           # 列出全部工具
 |---|---|
 | `ARCHITECTURE.md` | **完整工作流 11 步**、分层职责、手段清单、诚实清单 |
 | `开工指令.md` | 给接手 AI 的执行顺序与硬性禁令 |
+| `docs/接手话术.md` | 一段可直接发给接手 AI 的项目速览（含最贵教训）|
 | `CONTRIBUTING.md` | 每个文件放什么、不放什么 |
 | `docs/` | 设计方法论、操作数手册、API 实测笔记、验收、排障 |
 | `docs/pitfalls.md` | 坑速查（原 recipes 脚本已迁入工具层）|
