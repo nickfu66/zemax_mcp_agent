@@ -141,6 +141,8 @@
 
 - 当 target == 0：优化器把 MTF 压向 0 → target 改为期望值，如 0.35
 - 当 Param2 != 0：只优化单色，与多色 FFT MTF 验收口径不一致 → Param2 填 0（多色）
+- 当 Param1 采样 < 3（边缘视场）：value 返回假 0（实测 field6 @35 真实 0.403 却读到 0.0），merit 变 9e9、优化器 FailedToStart → Param1 提到 >= 3；建完 merit 用 check_merit 查 ghost_operand
+- 当 该视场/波长没有光线（value=0）：单项恒 0，merit 变 9e9，DLS 拒启动 → 先确认 spot 该视场 rms>0，修结构再优化
 
 **坑**：
 
@@ -163,6 +165,8 @@
 
 - 当 target == 0：优化器把 MTF 压向 0 → target 改为期望值，如 0.35
 - 当 Param2 != 0：只优化单色，与多色 FFT MTF 验收口径不一致 → Param2 填 0（多色）
+- 当 Param1 采样 < 3（边缘视场）：value 返回假 0（实测 field6 @35 真实 0.403 却读到 0.0），merit 变 9e9、优化器 FailedToStart → Param1 提到 >= 3；建完 merit 用 check_merit 查 ghost_operand
+- 当 该视场/波长没有光线（value=0）：单项恒 0，merit 变 9e9，DLS 拒启动 → 先确认 spot 该视场 rms>0，修结构再优化
 
 **坑**：
 
@@ -241,6 +245,10 @@ RMS 点列半径（几何像质）。
 | Param4 | 视场号或 Hy |
 
 **推荐**：推荐权重 1；target 填 0（越小越好）
+
+**失效条件**：
+
+- 当 value=0（该视场无光线或采样不足）：merit 变 9e9、优化器 FailedToStart（ZMX01 实测卡 3 轮） → check_merit 的 ghost_operand 会拦；先修该视场追迹
 
 **坑**：
 

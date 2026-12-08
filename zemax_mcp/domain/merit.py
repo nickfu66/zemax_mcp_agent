@@ -15,6 +15,9 @@ from ._num import to_float as _num
 TRACING_F_NUMBER = 1e4
 MERIT_SENTINEL = 1e8
 
+# 这些操作数的 value=0 一定意味着"没光线"或"采样不足的假 0"，不是"完美"
+_GHOST_PRONE = {"MTFT", "MTFS", "RSCE", "RWCE", "OPDX", "OPDY"}
+
 
 def measure_context(backend) -> dict:
     """从后端采集 check_merit 需要的运行上下文。
@@ -154,6 +157,21 @@ def check_merit(description: dict, operands: dict, measured: dict | None = None,
         if weight > 0:
             weights[index] = weight
         findings.extend(_failure_findings(row))
+
+        # 幽灵操作数：value 恰为 0 的像质项。两种真实成因，都必须拦下——
+        # (1) MTFT/MTFS 采样不足（Param1 太小）会返回假 0；
+        # (2) 该视场/波长没有光线追到像面。
+        # 任一情况下 merit 会算成 9e9，优化器直接 FailedToStart、变量一个都不动
+        # （ZMX01 实测：f6 的 RSCE 恒 0，卡了整整 3 轮才发现）。
+        if weight > 0:
+            value = _num(row.get("value"))
+            name = str(row.get("type") or "").upper()
+            if value is not None and abs(value) <= 1e-9 and name in _GHOST_PRONE:
+                add("ghost_operand", "critical",
+                    f"操作数 {index}（{name}）value=0：该视场/波长没光线，或采样不足返回假 0",
+                    "先确认该视场 spot rms>0（有光线）；MTFT/MTFS 的 Param1 采样提到 >=3。"
+                    "不修的话 merit 会变 9e9、优化器拒启动。",
+                    operand=index, type=name, cells=row.get("cells"))
 
     # 权重占比：目标类操作数（MTFT/MTFS/EFFL/EFLY）总权重是否被淹没
     summary: dict = {"operands": len(rows)}

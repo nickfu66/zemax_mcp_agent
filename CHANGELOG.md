@@ -1,5 +1,30 @@
 # 变更记录
 
+## 3.13.0 — 2026-12-07（ZMX01 实盘复盘反向更新）
+
+用真实目镜任务（ZMX01，6视场×4波长折转系统）跑了 11 轮优化，反向修复暴露的工具缺陷：
+
+### 修掉的（真实 bug）
+
+- **`check_merit` 漏检"幽灵操作数"**：MTFT/MTFS/RSCE 等 value=0（采样不足假 0 或死视场）会让
+  `CalculateMeritFunction` 返回 9e9、DLS `FailedToStart` 且所有变量不动。原 check_merit 只查
+  target=0/Param2，漏了 value=0。新增 `ghost_operand`（critical），`optimize` 的 G2 门据此拒绝。
+  ZMX01 上这个坑卡了 3 轮。
+
+### 文档/知识反向更新
+
+- `optimize` 文档串加警告：长 timeout 会把 IPC 连接跑死（`管道已结束`），须短周期+存盘+跨进程续跑。
+- `docs/pitfalls.md` 新增三条实测教训：死视场→9e9→FailedToStart、IPC 长优化崩溃、
+  拆分/加片丢胶合光焦度须先恢复再优化。
+- `knowledge/operands.json` 给 MTFT/MTFS/RSCE 补"采样不足假 0 / 死视场"失效条件，重新生成
+  `docs/operands_reference.md`。
+- 案例 `cases/ZMX01.../03_results/复盘_工具与工作流.md`：诚实记录"工具闭环只用了 1 轮就被绕开"
+  及其四个原因（ghost 漏检、optimize 不能短周期续跑、authority 面号错位、evaluate_round 太重）。
+
+### 验证
+
+- 离线 204 passed（新增 ghost 检测 3 个测试）；`gen_operands_doc --check` 同步。
+
 ## 3.12.0 — 2026-12-06（开工指令跟上工具现状）
 
 开工指令停在 P1 之前：没提 brief/可行性/G1、check_merit/G2、evaluate_round/账本、

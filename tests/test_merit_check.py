@@ -8,9 +8,9 @@ from __future__ import annotations
 from zemax_mcp.domain.merit import check_merit
 
 
-def _op(index, type_, *, target=0.0, weight=1.0, cells=None):
+def _op(index, type_, *, target=0.0, weight=1.0, cells=None, value=0.0):
     return {"index": index, "type": type_, "target": target, "weight": weight,
-            "value": 0.0, "contribution": 0.0, "cells": cells or {}}
+            "value": value, "contribution": 0.0, "cells": cells or {}}
 
 
 def _ops(*rows):
@@ -95,11 +95,11 @@ def test_efly_drowned_by_1199_opdx_is_critical():
 
 def test_healthy_merit_is_ready():
     report = check_merit({}, _ops(
-        _op(1, "EFFL", target=200, weight=20, cells={"Param1": 1}),
-        _op(2, "MTFT", target=0.35, weight=4, cells={"Param2": 0, "Param3": 1,
-                                                     "Param4": 35}),
-        _op(3, "MTFS", target=0.35, weight=4, cells={"Param2": 0, "Param3": 1,
-                                                     "Param4": 35}),
+        _op(1, "EFFL", target=200, weight=20, cells={"Param1": 1}, value=200.0),
+        _op(2, "MTFT", target=0.35, weight=4, value=0.42, cells={"Param2": 0, "Param3": 1,
+                                                               "Param4": 35}),
+        _op(3, "MTFS", target=0.35, weight=4, value=0.40, cells={"Param2": 0, "Param3": 1,
+                                                               "Param4": 35}),
     ), {"variable_count": 22, "merit": 0.2, "first_order": {"f_number": 4.0}})
     assert report["ready"], report["findings"]
 
@@ -110,3 +110,25 @@ def test_signed_thickness_positive_is_warning():
                          {"variable_count": 4, "merit": 0.1})
     assert "signed_thickness_positive" not in _codes(report)
     assert "signed_thickness_positive" in {f["code"] for f in report["findings"]}
+
+
+def test_ghost_mtf_operand_is_critical():
+    """ZMX01 实测教训：MTFT/MTFS 采样不足会返回 value=0（假 0），
+    让 merit 变 9e9、优化器 FailedToStart。check_merit 必须把这种项判 critical。"""
+    report = check_merit({}, _ops(_op(1, "MTFT", target=0.42, weight=8,
+                                      value=0.0, cells={"Param1": 1, "Param2": 0})),
+                         {"variable_count": 10, "merit": 9e9})
+    assert "ghost_operand" in _codes(report)
+
+
+def test_ghost_rsce_dead_field_is_critical():
+    """RSCE value=0 意味着该视场没光线（不是点列完美），也必须拦。"""
+    report = check_merit({}, _ops(_op(1, "RSCE", target=0.0, weight=1, value=0.0)),
+                         {"variable_count": 10, "merit": 9e9})
+    assert "ghost_operand" in _codes(report)
+
+
+def test_nonzero_mtf_is_not_ghost():
+    report = check_merit({}, _ops(_op(1, "MTFT", target=0.42, weight=8, value=0.40)),
+                         {"variable_count": 10, "merit": 0.1})
+    assert "ghost_operand" not in _codes(report)

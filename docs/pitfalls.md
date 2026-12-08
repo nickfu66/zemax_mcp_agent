@@ -250,3 +250,32 @@ Zemax 的 `MFE.GetOperandAt(i)` 是 **1-based**。写成 `range(NumberOfOperands
 正确：`for i in range(1, mfe.NumberOfOperands + 1)`。
 
 **症状**：读操作数值全是 None/nan，误以为操作数没生效。
+
+## 任一视场 value=0 → merit 9e9 → 优化器 FailedToStart（2026-12-06，ZMX01 卡了 3 轮）
+
+MTFT/MTFS/RSCE 这类像质操作数，只要**某一项 value=0**（该视场没光线，或 MTF 采样不足返回假 0），
+`CalculateMeritFunction()` 就返回 **9e9**，DLS 直接 `FailedToStart`，**所有变量一个都不动**
+（表现：连续多轮 `verdict=stable`、merit 纹丝不动）。
+
+- 别把它当"已经到局部最优"——先看 `list_operands` 里有没有 value=0 的项。
+- 修复：恢复阶段**排除死光视场**（先 f1-f5 恢复，再纳入 f6）；MTF 采样 Param1 提到 >=3。
+- 工具：`check_merit` 现在会报 `ghost_operand`（critical），`optimize` 的 G2 门会据此拒绝。
+
+## 长优化会把 OpticStudio 的 IPC 连接跑死（2026-12-06）
+
+单进程连续优化次数多了（约 >6 次长 `RunAndWaitWithTimeout`），pythonnet 的 IPC 管道会断：
+`管道已结束` / `连接到的 IPC 端口失败`。之后同一进程内所有 API 调用都失败。
+
+- 后端 `optimize` 的 `finally` 已做 Cancel+Wait+Close（防优化器泄漏），但**防不住 IPC 本身崩**。
+- 正确做法：**短周期 + 存盘 + 跨进程续跑**。每次调用只跑 1 个 `Fixed_50_Cycles`（<=130s）、
+  `save_design` 存盘退出；下一次进程 `load_design` 续跑。案例脚本 `round11_resume.py` 就是这么做的。
+- 别指望"一个大 timeout 跑完"——`timeout_s` 越大，IPC 崩的概率越高。
+
+## 拆分/加片会丢胶合界面光焦度，必须先"恢复"再优化（2026-12-06）
+
+把胶合双片拆成「场镜 + 空气 + 目镜」，或插入第三片，会改变光焦度：
+- 胶合界面 `(n2-n1)/R` 的光焦度在拆开后变成两个 glass-air 面，光焦度翻倍；
+- 直接插面会让系统严重离焦（spot 从 9µm 跳到 90µm），**优化器从离焦态收敛不回来**。
+
+正确顺序：**先 flatten 新面 + 只优化 RSCE/后焦把系统拉回可追迹、EFL 锁定，再加 MTF**。
+且恢复阶段要分级纳入视场（见上一条），否则死视场让 merit 9e9。

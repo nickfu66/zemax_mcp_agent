@@ -5,118 +5,301 @@
   },
   "MTFT": {
     "summary": "切向 MTF，在指定频率取期望值。",
-    "params": {"Param1": "采样(1 低/2 高)", "Param2": "波长号(0=多色)", "Param3": "视场号", "Param4": "频率 lp/mm"},
-    "recommended": {"weight": 4, "target_note": "target 填期望 MTF 值(如 0.35)，不要填 0"},
+    "params": {
+      "Param1": "采样(1 低/2 高)",
+      "Param2": "波长号(0=多色)",
+      "Param3": "视场号",
+      "Param4": "频率 lp/mm"
+    },
+    "recommended": {
+      "weight": 4,
+      "target_note": "target 填期望 MTF 值(如 0.35)，不要填 0"
+    },
     "failure_conditions": [
-      {"when": "target == 0", "symptom": "优化器把 MTF 压向 0", "remedy": "target 改为期望值，如 0.35"},
-      {"when": "Param2 != 0", "symptom": "只优化单色，与多色 FFT MTF 验收口径不一致", "remedy": "Param2 填 0（多色）"}
+      {
+        "when": "target == 0",
+        "symptom": "优化器把 MTF 压向 0",
+        "remedy": "target 改为期望值，如 0.35"
+      },
+      {
+        "when": "Param2 != 0",
+        "symptom": "只优化单色，与多色 FFT MTF 验收口径不一致",
+        "remedy": "Param2 填 0（多色）"
+      },
+      {
+        "when": "Param1 采样 < 3（边缘视场）",
+        "symptom": "value 返回假 0（实测 field6 @35 真实 0.403 却读到 0.0），merit 变 9e9、优化器 FailedToStart",
+        "remedy": "Param1 提到 >= 3；建完 merit 用 check_merit 查 ghost_operand"
+      },
+      {
+        "when": "该视场/波长没有光线（value=0）",
+        "symptom": "单项恒 0，merit 变 9e9，DLS 拒启动",
+        "remedy": "先确认 spot 该视场 rms>0，修结构再优化"
+      }
     ],
-    "pitfalls": ["验收口径是 FFT MTF；优化口径必须同样多色，否则两边对不上。"]
+    "pitfalls": [
+      "验收口径是 FFT MTF；优化口径必须同样多色，否则两边对不上。"
+    ]
   },
   "MTFS": {
     "summary": "弧向 MTF，在指定频率取期望值。",
-    "params": {"Param1": "采样(1 低/2 高)", "Param2": "波长号(0=多色)", "Param3": "视场号", "Param4": "频率 lp/mm"},
-    "recommended": {"weight": 4, "target_note": "target 填期望 MTF 值(如 0.35)，不要填 0"},
+    "params": {
+      "Param1": "采样(1 低/2 高)",
+      "Param2": "波长号(0=多色)",
+      "Param3": "视场号",
+      "Param4": "频率 lp/mm"
+    },
+    "recommended": {
+      "weight": 4,
+      "target_note": "target 填期望 MTF 值(如 0.35)，不要填 0"
+    },
     "failure_conditions": [
-      {"when": "target == 0", "symptom": "优化器把 MTF 压向 0", "remedy": "target 改为期望值，如 0.35"},
-      {"when": "Param2 != 0", "symptom": "只优化单色，与多色 FFT MTF 验收口径不一致", "remedy": "Param2 填 0（多色）"}
+      {
+        "when": "target == 0",
+        "symptom": "优化器把 MTF 压向 0",
+        "remedy": "target 改为期望值，如 0.35"
+      },
+      {
+        "when": "Param2 != 0",
+        "symptom": "只优化单色，与多色 FFT MTF 验收口径不一致",
+        "remedy": "Param2 填 0（多色）"
+      },
+      {
+        "when": "Param1 采样 < 3（边缘视场）",
+        "symptom": "value 返回假 0（实测 field6 @35 真实 0.403 却读到 0.0），merit 变 9e9、优化器 FailedToStart",
+        "remedy": "Param1 提到 >= 3；建完 merit 用 check_merit 查 ghost_operand"
+      },
+      {
+        "when": "该视场/波长没有光线（value=0）",
+        "symptom": "单项恒 0，merit 变 9e9，DLS 拒启动",
+        "remedy": "先确认 spot 该视场 rms>0，修结构再优化"
+      }
     ],
-    "pitfalls": ["与 MTFT 成对使用，否则像质在某个方向单边。"]
+    "pitfalls": [
+      "与 MTFT 成对使用，否则像质在某个方向单边。"
+    ]
   },
   "EFFL": {
     "summary": "系统有效焦距（全系统，含所有面）。",
-    "params": {"Param1": "波长号"},
-    "recommended": {"weight": 20, "target_note": "target 填当前 EFL，锁住焦距"},
+    "params": {
+      "Param1": "波长号"
+    },
+    "recommended": {
+      "weight": 20,
+      "target_note": "target 填当前 EFL，锁住焦距"
+    },
     "failure_conditions": [],
-    "pitfalls": ["不锁 EFL 时优化器会改焦距换 MTF（实测 28→37 mm），整机规格静默失效。"]
+    "pitfalls": [
+      "不锁 EFL 时优化器会改焦距换 MTF（实测 28→37 mm），整机规格静默失效。"
+    ]
   },
   "EFLY": {
     "summary": "指定面区间的 Y 向有效焦距（子组焦距）。",
-    "params": {"Param1": "起始面", "Param2": "终止面"},
-    "recommended": {"weight": 1000, "target_note": "权重需 ~1000 量级才不被像质项淹没"},
+    "params": {
+      "Param1": "起始面",
+      "Param2": "终止面"
+    },
+    "recommended": {
+      "weight": 1000,
+      "target_note": "权重需 ~1000 量级才不被像质项淹没"
+    },
     "failure_conditions": [
-      {"when": "子区间跨 PARAXIAL 理想面或 CoordinateBreak", "symptom": "value 返回 nan，约束无法表达", "remedy": "用 isolate_group 把子组截成独立系统优化，再 splice_back"}
+      {
+        "when": "子区间跨 PARAXIAL 理想面或 CoordinateBreak",
+        "symptom": "value 返回 nan，约束无法表达",
+        "remedy": "用 isolate_group 把子组截成独立系统优化，再 splice_back"
+      }
     ],
-    "pitfalls": ["权重 1.0 会被像质项淹没（1199 个 OPDX 时权重占比约 0.03%）。"]
+    "pitfalls": [
+      "权重 1.0 会被像质项淹没（1199 个 OPDX 时权重占比约 0.03%）。"
+    ]
   },
   "MNCT": {
     "summary": "最小中心厚度（有符号）。",
-    "params": {"Param1": "面号", "Param2": "厚度下限"},
-    "recommended": {"weight": 1},
+    "params": {
+      "Param1": "面号",
+      "Param2": "厚度下限"
+    },
+    "recommended": {
+      "weight": 1
+    },
     "failure_conditions": [
-      {"when": "−Z 系统中 target 填正值", "symptom": "约束方向反了，厚度被推向 0 或负", "remedy": "−Z 系统 target 填负值（如 MNCT=-190）"}
+      {
+        "when": "−Z 系统中 target 填正值",
+        "symptom": "约束方向反了，厚度被推向 0 或负",
+        "remedy": "−Z 系统 target 填负值（如 MNCT=-190）"
+      }
     ],
-    "pitfalls": ["有符号：折转/负厚度系统必须填负值。"]
+    "pitfalls": [
+      "有符号：折转/负厚度系统必须填负值。"
+    ]
   },
   "MXCT": {
     "summary": "最大中心厚度（有符号）。",
-    "params": {"Param1": "面号", "Param2": "厚度上限"},
-    "recommended": {"weight": 1},
+    "params": {
+      "Param1": "面号",
+      "Param2": "厚度上限"
+    },
+    "recommended": {
+      "weight": 1
+    },
     "failure_conditions": [
-      {"when": "−Z 系统中 target 填正值", "symptom": "约束方向反了", "remedy": "−Z 系统 target 填负值（如 MXCT=-3）"}
+      {
+        "when": "−Z 系统中 target 填正值",
+        "symptom": "约束方向反了",
+        "remedy": "−Z 系统 target 填负值（如 MXCT=-3）"
+      }
     ],
-    "pitfalls": ["有符号：折转/负厚度系统必须填负值。"]
+    "pitfalls": [
+      "有符号：折转/负厚度系统必须填负值。"
+    ]
   },
   "RSCE": {
     "summary": "RMS 点列半径（几何像质）。",
-    "params": {"Param1": "环数采样", "Param2": "波长号(0=多色)", "Param3": "视场号或 Hx", "Param4": "视场号或 Hy"},
-    "recommended": {"weight": 1, "target_note": "target 填 0（越小越好）"},
-    "failure_conditions": [],
-    "pitfalls": ["几何像质；MTF 收尾阶段应改用 RWCE 或 MTFT/MTFS。"]
+    "params": {
+      "Param1": "环数采样",
+      "Param2": "波长号(0=多色)",
+      "Param3": "视场号或 Hx",
+      "Param4": "视场号或 Hy"
+    },
+    "recommended": {
+      "weight": 1,
+      "target_note": "target 填 0（越小越好）"
+    },
+    "failure_conditions": [
+      {
+        "when": "value=0（该视场无光线或采样不足）",
+        "symptom": "merit 变 9e9、优化器 FailedToStart（ZMX01 实测卡 3 轮）",
+        "remedy": "check_merit 的 ghost_operand 会拦；先修该视场追迹"
+      }
+    ],
+    "pitfalls": [
+      "几何像质；MTF 收尾阶段应改用 RWCE 或 MTFT/MTFS。"
+    ]
   },
   "RWCE": {
     "summary": "RMS 波前（全光瞳，环数采样）。",
-    "params": {"Param1": "环数采样", "Param2": "波长号(0=多色)", "Param3": "视场号或 Hx", "Param4": "视场号或 Hy"},
-    "recommended": {"weight": 1, "target_note": "target 填 0"},
+    "params": {
+      "Param1": "环数采样",
+      "Param2": "波长号(0=多色)",
+      "Param3": "视场号或 Hx",
+      "Param4": "视场号或 Hy"
+    },
+    "recommended": {
+      "weight": 1,
+      "target_note": "target 填 0"
+    },
     "failure_conditions": [],
-    "pitfalls": ["一个操作数覆盖整个光瞳，优于只用主光线的 OPDX。"]
+    "pitfalls": [
+      "一个操作数覆盖整个光瞳，优于只用主光线的 OPDX。"
+    ]
   },
   "OPDX": {
     "summary": "X 向光程差（需指定光瞳点）。",
-    "params": {"Param1": "Px", "Param2": "Py", "Param3": "波长号", "Param4": "视场号"},
-    "recommended": {"weight": 1},
+    "params": {
+      "Param1": "Px",
+      "Param2": "Py",
+      "Param3": "波长号",
+      "Param4": "视场号"
+    },
+    "recommended": {
+      "weight": 1
+    },
     "failure_conditions": [
-      {"when": "Px == 0 且 Py == 0", "symptom": "只采主光线，等于没约束，会把系统优化崩", "remedy": "改用 RWCE 覆盖全光瞳"}
+      {
+        "when": "Px == 0 且 Py == 0",
+        "symptom": "只采主光线，等于没约束，会把系统优化崩",
+        "remedy": "改用 RWCE 覆盖全光瞳"
+      }
     ],
-    "pitfalls": ["波前向导一次会产生上千个 OPDX（实测 1199 个），不可用；用 RWCE 代替。"]
+    "pitfalls": [
+      "波前向导一次会产生上千个 OPDX（实测 1199 个），不可用；用 RWCE 代替。"
+    ]
   },
   "OPDY": {
     "summary": "Y 向光程差（需指定光瞳点）。",
-    "params": {"Param1": "Px", "Param2": "Py", "Param3": "波长号", "Param4": "视场号"},
-    "recommended": {"weight": 1},
+    "params": {
+      "Param1": "Px",
+      "Param2": "Py",
+      "Param3": "波长号",
+      "Param4": "视场号"
+    },
+    "recommended": {
+      "weight": 1
+    },
     "failure_conditions": [
-      {"when": "Px == 0 且 Py == 0", "symptom": "只采主光线，等于没约束", "remedy": "改用 RWCE 覆盖全光瞳"}
+      {
+        "when": "Px == 0 且 Py == 0",
+        "symptom": "只采主光线，等于没约束",
+        "remedy": "改用 RWCE 覆盖全光瞳"
+      }
     ],
-    "pitfalls": ["同 OPDX：不要用主光线单点约束整个光瞳。"]
+    "pitfalls": [
+      "同 OPDX：不要用主光线单点约束整个光瞳。"
+    ]
   },
   "COLT": {
     "summary": "圆锥系数下限（有符号，约束优化器别把 K 推到天文数字）。",
-    "params": {"Param1": "面号", "Param2": "目标下限"},
-    "recommended": {"weight": 200, "target_note": "通常配 COGT 成对使用，界 ±k_lim"},
+    "params": {
+      "Param1": "面号",
+      "Param2": "目标下限"
+    },
+    "recommended": {
+      "weight": 200,
+      "target_note": "通常配 COGT 成对使用，界 ±k_lim"
+    },
     "failure_conditions": [],
-    "pitfalls": ["与 COGT 成对：只设一侧等于没约束。"]
+    "pitfalls": [
+      "与 COGT 成对：只设一侧等于没约束。"
+    ]
   },
   "COGT": {
     "summary": "圆锥系数上限（有符号）。",
-    "params": {"Param1": "面号", "Param2": "目标上限"},
-    "recommended": {"weight": 200, "target_note": "通常配 COLT 成对使用，界 ±k_lim"},
+    "params": {
+      "Param1": "面号",
+      "Param2": "目标上限"
+    },
+    "recommended": {
+      "weight": 200,
+      "target_note": "通常配 COLT 成对使用，界 ±k_lim"
+    },
     "failure_conditions": [],
-    "pitfalls": ["与 COLT 成对：只设一侧等于没约束。"]
+    "pitfalls": [
+      "与 COLT 成对：只设一侧等于没约束。"
+    ]
   },
   "EFLX": {
     "summary": "指定面区间的 X 向有效焦距。",
-    "params": {"Param1": "起始面", "Param2": "终止面"},
-    "recommended": {"weight": 1000},
+    "params": {
+      "Param1": "起始面",
+      "Param2": "终止面"
+    },
+    "recommended": {
+      "weight": 1000
+    },
     "failure_conditions": [
-      {"when": "子区间跨 PARAXIAL 理想面或 CoordinateBreak", "symptom": "value 返回 nan", "remedy": "用 isolate_group 截断法"}
+      {
+        "when": "子区间跨 PARAXIAL 理想面或 CoordinateBreak",
+        "symptom": "value 返回 nan",
+        "remedy": "用 isolate_group 截断法"
+      }
     ],
-    "pitfalls": ["与 EFLY 对称；像散系统里 X/Y 焦距不同。"]
+    "pitfalls": [
+      "与 EFLY 对称；像散系统里 X/Y 焦距不同。"
+    ]
   },
   "ETGT": {
     "summary": "最小边缘厚度（比 MNCT 更贴近可加工性）。",
-    "params": {"Param1": "面号", "Param2": "边缘厚度下限"},
-    "recommended": {"weight": 100},
+    "params": {
+      "Param1": "面号",
+      "Param2": "边缘厚度下限"
+    },
+    "recommended": {
+      "weight": 100
+    },
     "failure_conditions": [],
-    "pitfalls": ["边缘厚度考虑半口径，是真实加工约束；中心厚度用 MNCT/MXCT。"]
+    "pitfalls": [
+      "边缘厚度考虑半口径，是真实加工约束；中心厚度用 MNCT/MXCT。"
+    ]
   }
 }

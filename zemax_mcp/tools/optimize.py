@@ -17,9 +17,13 @@ def _check(backend) -> dict:
 @tool(
     "optimize",
     "受控局部优化。两道前置门：G1（brief 必须存在且已过 feasibility）、"
-    "G2（check_merit 无 critical）。任一未过直接拒绝、不碰设计，明细在 error.details。"
+    "G2（check_merit 无 critical，含 ghost_operand：value=0 的操作数会让 merit 变 9e9、"
+    "优化器 FailedToStart）。任一未过直接拒绝、不碰设计，明细在 error.details。"
     "algorithm: DampedLeastSquares / OrthogonalDescent；cycles: Fixed_1_Cycle / Fixed_5_Cycles / Fixed_10_Cycles / Fixed_50_Cycles / Automatic / Infinite。"
-    "返回 merit_before/after 与 verdict；verdict 只表示 merit 趋势，不是像质结论。",
+    "返回 merit_before/after 与 verdict；verdict 只表示 merit 趋势，不是像质结论。"
+    "⚠ 长优化（大 timeout_s / Infinite）会把 OpticStudio 的 IPC 连接跑死（管道已结束），"
+    "之后同进程所有调用失效。长时间优化请用短周期（Fixed_50 + timeout<=130s）分多次调用、"
+    "每次 save_design 存盘、跨进程续跑；不要指望一个大 timeout 跑完。",
     schema({
         "algorithm": {"type": "string", "default": "DampedLeastSquares"},
         "cycles": {"type": "string", "default": "Fixed_10_Cycles"},
