@@ -6,6 +6,8 @@
 
 ### 修掉的（真实 bug）
 
+- **`optimize` 新增 `save_after`**：一步"短周期优化 + 存盘"，让"分进程续跑"这个真实约束能用工具表达，
+  不必再裸调后端（这是复盘里"工具闭环被绕开"的首因）。真机验证：一次调用即产出 .zmx。
 - **`check_merit` 漏检"幽灵操作数"**：MTFT/MTFS/RSCE 等 value=0（采样不足假 0 或死视场）会让
   `CalculateMeritFunction` 返回 9e9、DLS `FailedToStart` 且所有变量不动。原 check_merit 只查
   target=0/Param2，漏了 value=0。新增 `ghost_operand`（critical），`optimize` 的 G2 门据此拒绝。

@@ -22,12 +22,14 @@ def _check(backend) -> dict:
     "algorithm: DampedLeastSquares / OrthogonalDescent；cycles: Fixed_1_Cycle / Fixed_5_Cycles / Fixed_10_Cycles / Fixed_50_Cycles / Automatic / Infinite。"
     "返回 merit_before/after 与 verdict；verdict 只表示 merit 趋势，不是像质结论。"
     "⚠ 长优化（大 timeout_s / Infinite）会把 OpticStudio 的 IPC 连接跑死（管道已结束），"
-    "之后同进程所有调用失效。长时间优化请用短周期（Fixed_50 + timeout<=130s）分多次调用、"
-    "每次 save_design 存盘、跨进程续跑；不要指望一个大 timeout 跑完。",
+    "之后同进程所有调用失效。长时间优化用短周期（Fixed_50 + timeout<=130s）+ save_after 存盘、"
+    "多次调用、跨进程续跑（load_design 后重跑同一 merit 配方）。不要指望一个大 timeout 跑完。",
     schema({
         "algorithm": {"type": "string", "default": "DampedLeastSquares"},
         "cycles": {"type": "string", "default": "Fixed_10_Cycles"},
         "timeout_s": {"type": "integer", "minimum": 5, "maximum": 3600, "default": 180},
+        "save_after": {"type": "string",
+                       "description": "优化后另存到该路径（短周期跨进程续跑用）。省略则不存。"},
         "task": {"type": "string", "description": "brief 所属任务；省略则用当前活动 brief"},
     }),
     tags=("optimize", "write"),
@@ -37,11 +39,15 @@ def optimize(params: dict) -> dict:
     require_feasible(active_brief(params.get("task")))
     report = _check(backend)
     require_merit_ready(report)
-    return ok("optimize", backend.optimize(
+    result = backend.optimize(
         algorithm=as_str(params, "algorithm", default="DampedLeastSquares"),
         cycles=as_str(params, "cycles", default="Fixed_10_Cycles"),
-        timeout_s=as_int(params, "timeout_s", default=180, minimum=5, maximum=3600)),
-        check_merit=report)
+        timeout_s=as_int(params, "timeout_s", default=180, minimum=5, maximum=3600))
+    save_after = params.get("save_after")
+    if save_after:
+        from ._backend import resolve_path
+        result["saved"] = backend.save(resolve_path(as_str(params, "save_after")))
+    return ok("optimize", result, check_merit=report)
 
 
 @tool(

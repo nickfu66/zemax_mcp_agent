@@ -248,7 +248,7 @@ def fake_backend_only(monkeypatch, tmp_path):
     body = "VERS 1\nSURF 0\n  TYPE STANDARD\nSURF 1\n  TYPE STANDARD\n  CURV {c}\n"
     before.write_text(body.format(c="0.05"), encoding="utf-8")
     after.write_text(body.format(c="0.05"), encoding="utf-8")
-    _PATHS.update(before=str(before), after=str(after))
+    _PATHS.update(before=str(before), after=str(after), optout=str(tmp_path / "opt_out.zmx"))
     # optimize/hammer 受 G1 门约束：预置一份已过可行性的 brief。
     feasible = {
         "version": 1, "task": "fake",
@@ -304,7 +304,7 @@ ARGS: dict[str, dict] = {
     "wavefront": {},
     "diffraction_limit": {"f_number": 4.0, "frequency": 50},
     "optimize": {"algorithm": "DampedLeastSquares", "cycles": "Fixed_10_Cycles",
-                 "timeout_s": 60},
+                 "timeout_s": 60, "save_after": "@optout"},
     "hammer": {"timeout_s": 60},
     "quick_focus": {},
     "diagnose": {"freq_target": 35, "freq_stretch": 40},

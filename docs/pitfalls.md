@@ -267,8 +267,9 @@ MTFT/MTFS/RSCE 这类像质操作数，只要**某一项 value=0**（该视场�
 `管道已结束` / `连接到的 IPC 端口失败`。之后同一进程内所有 API 调用都失败。
 
 - 后端 `optimize` 的 `finally` 已做 Cancel+Wait+Close（防优化器泄漏），但**防不住 IPC 本身崩**。
-- 正确做法：**短周期 + 存盘 + 跨进程续跑**。每次调用只跑 1 个 `Fixed_50_Cycles`（<=130s）、
-  `save_design` 存盘退出；下一次进程 `load_design` 续跑。案例脚本 `round11_resume.py` 就是这么做的。
+- 正确做法：**短周期 + 存盘 + 跨进程续跑**。每次调用只跑 1 个 `Fixed_50_Cycles`（<=130s），
+  用 `optimize(..., save_after="work.zmx")` 一步存盘退出；下一次进程 `load_design` 续跑、
+  重跑同一 merit 配方。**不需要裸调后端**——`optimize` 的 `save_after` 就是为此加的。
 - 别指望"一个大 timeout 跑完"——`timeout_s` 越大，IPC 崩的概率越高。
 
 ## 拆分/加片会丢胶合界面光焦度，必须先"恢复"再优化（2026-12-06）
