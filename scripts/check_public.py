@@ -30,16 +30,53 @@ SECRET_PATTERNS = (
 TEXT_EXT = {".md", ".py", ".json", ".toml", ".yml", ".yaml", ".txt", ".cfg", ".ini"}
 
 
-def walk():
+def _publishable():
+    """列出真正会被发布的文件：已跟踪 + 未跟踪但未被 .gitignore 忽略。
+
+    用 git 判断而不是直接 os.walk，是因为工作目录里常有 `.tmp/`、`snapshots/`、
+    `cases/` 这类本地中间产物——它们不会进仓库，扫它们只会制造大量误报，
+    把真正的密钥问题淹掉。git 不可用时退回全量遍历。
+    """
+    try:
+        out = subprocess.run(
+            ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        if out.returncode != 0:
+            raise RuntimeError(out.stderr)
+        names = [n for n in out.stdout.split("\0") if n]
+        if names:
+            return [os.path.join(ROOT, n) for n in names]
+    except Exception:
+        pass
+    return list(_walk_all())
+
+
+def _walk_all():
     for base, dirs, files in os.walk(ROOT):
         dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
         for name in files:
             yield os.path.join(base, name)
 
 
+def walk():
+    return _publishable()
+
+
 def tracked_cases():
     try:
-        out = subprocess.run(["git", "ls-files", "cases"], cwd=ROOT, capture_output=True, text=True)
+        out = subprocess.run(
+            ["git", "ls-files", "cases"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
         return [line for line in out.stdout.splitlines() if line.strip()]
     except Exception:
         return []
